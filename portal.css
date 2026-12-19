@@ -105,3 +105,4 @@
 .dob-ec-month{flex:1 1 auto}
 .dob-ec-year{flex:0 0 100px}
 .dob-age-display{display:block;margin-top:6px;font-weight:700;color:var(--blue)}
+.row-no{width:44px;color:var(--muted,#6b7a86);font-weight:700;text-align:center}
