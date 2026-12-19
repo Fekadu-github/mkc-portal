@@ -106,3 +106,30 @@
 .dob-ec-year{flex:0 0 100px}
 .dob-age-display{display:block;margin-top:6px;font-weight:700;color:var(--blue)}
 .row-no{width:44px;color:var(--muted,#6b7a86);font-weight:700;text-align:center}
+#rosterSearch{width:100%;margin:12px 0 8px}
+.roster-bar{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;font-weight:600}
+.roster-all{display:flex;gap:8px;align-items:center;cursor:pointer}
+.roster-list{max-height:45vh;overflow:auto;border:1px solid rgba(8,59,92,.15);border-radius:12px}
+.roster-row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(8,59,92,.08);cursor:pointer}
+.roster-row:last-child{border-bottom:0}
+.roster-row:hover{background:rgba(8,59,92,.05)}
+.roster-row input{width:20px;height:20px;flex:none}
+.roster-row span{display:flex;flex-direction:column;flex:1;min-width:0}
+.roster-row small{opacity:.7}
+.roster-row em{font-size:12px;color:#1c7c3a;font-style:normal;font-weight:700}
+.roster-row.done{opacity:.65;cursor:default}
+.roster-new{margin-top:12px;border:1px dashed rgba(8,59,92,.3);border-radius:12px;padding:10px 14px}
+.roster-new summary{cursor:pointer;font-weight:700}
+.roster-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.roster-chip{background:rgba(8,59,92,.08);border-radius:999px;padding:4px 6px 4px 12px;display:inline-flex;gap:6px;align-items:center}
+.roster-chip button{border:0;background:none;cursor:pointer;font-size:18px;line-height:1}
+.roster-row.new{background:rgba(28,124,58,.08)}
+.roster-new .secondary{margin-top:8px}
+.sel-cell{width:36px;text-align:center}
+.sel-cell input{width:18px;height:18px;cursor:pointer}
+.sel-cell input:disabled{cursor:not-allowed;opacity:.35}
+.select-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:#083b5c;color:#fff;padding:10px 14px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100vw - 24px)}
+.select-bar.hidden{display:none}
+.select-bar .text-btn{color:#fff}
+.call-btn{display:inline-block;padding:6px 12px;border-radius:999px;background:#083b5c;color:#fff;text-decoration:none;font-weight:700}
+.call-btn.alt{background:#1c7c3a}
