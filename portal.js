@@ -828,13 +828,22 @@ async function copySelectedPhones(){
   try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}
   toast(`${nums.length} phone number${nums.length===1?'':'s'} copied.`);
 }
+function openLink(url){const a=document.createElement('a');a.href=url;a.style.display='none';document.body.appendChild(a);a.click();a.remove()}
 function messageSelected(){
-  const nums=selectedPhoneRows().map(p=>cleanPhone(p.phone)).filter(Boolean);if(!nums.length)return;
-  location.href='sms:'+nums.join(',');
+  const rows=selectedPhoneRows().filter(p=>cleanPhone(p.phone));if(!rows.length)return;
+  if(rows.length===1){openLink('sms:'+cleanPhone(rows[0].phone));return}
+  const nums=rows.map(p=>cleanPhone(p.phone));
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const intro=isIOS
+    ?'iPhone cannot open a group message from a web page. Tap <b>Copy numbers</b>, open Messages, tap New Message, and paste them into the “To” field. Or message each person below.'
+    :'Tap <b>Open group message</b>. If nothing happens or only one person appears, tap <b>Try other format</b> (phones differ). You can also tap <b>Copy numbers</b> and paste them into the “To” field in your messages app.';
+  const groupBtns=isIOS?'':`<a class="call-btn alt" href="sms:${esc(nums.join(','))}">Open group message</a><a class="call-btn" href="sms:${esc(nums.join(';'))}">Try other format</a>`;
+  openModal(`Message ${rows.length} people`,`<p class="muted">${intro}</p><div class="form-actions" style="justify-content:flex-start">${groupBtns}<button type="button" class="${isIOS?'primary':'secondary'}" id="copyForMsg">Copy numbers</button></div><div class="call-list">${rows.map(p=>`<div class="dept-line"><span><b>${esc(p.first)} ${esc(p.last)}</b><br><small>${esc(p.phone)}</small></span><span><a class="call-btn" href="sms:${esc(cleanPhone(p.phone))}">Message</a></span></div>`).join('')}</div><div class="form-actions"><button type="button" class="secondary" onclick="closeModal()">Close</button></div>`);
+  $('copyForMsg').onclick=async()=>{const text=nums.join(', ');try{await navigator.clipboard.writeText(text)}catch(err){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast(`${nums.length} numbers copied. Paste them into the “To” field.`)};
 }
 function callSelected(){
   const rows=selectedPhoneRows();if(!rows.length)return;
-  if(rows.length===1){location.href='tel:'+cleanPhone(rows[0].phone);return}
+  if(rows.length===1){openLink('tel:'+cleanPhone(rows[0].phone));return}
   openModal(`Call or message (${rows.length})`,`<div class="call-list">${rows.map(p=>`<div class="dept-line"><span><b>${esc(p.first)} ${esc(p.last)}</b><br><small>${esc(p.phone)}</small></span><span><a class="call-btn" href="tel:${esc(cleanPhone(p.phone))}">Call</a> <a class="call-btn alt" href="sms:${esc(cleanPhone(p.phone))}">Message</a></span></div>`).join('')}</div><div class="form-actions"><button type="button" class="secondary" onclick="closeModal()">Close</button></div>`);
 }
 function phoneExportRows(){
