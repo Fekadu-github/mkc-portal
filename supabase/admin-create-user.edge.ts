@@ -3,7 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
-const roles = new Set(['super_admin','secretary','pastor','department_user','viewer']);
+const roles = new Set(['super_admin','secretary','pastor','department_user','viewer','treasurer','elder']);
 const reply = (body: unknown, status=200) => new Response(JSON.stringify(body), {status,headers:{...corsHeaders,'Content-Type':'application/json'}});
 
 Deno.serve(async (request: Request) => {
