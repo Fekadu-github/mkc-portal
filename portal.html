@@ -20,7 +20,7 @@
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4.5 4.5v13c3 0 5.5.5 7.5 2 2-1.5 4.5-2 7.5-2v-13c-3 0-5.5.5-7.5 2z"/><path d="M12 6.5v13"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.6 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
-<symbol id="i-rep" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-8"/><path d="M2 20h20"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol><symbol id="i-money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.4-.8-1.3-1.2-2.5-1.2-1.5 0-2.5.8-2.5 1.9 0 2.7 5.2 1.3 5.2 4 0 1.1-1.1 1.9-2.7 1.9-1.2 0-2.2-.5-2.7-1.3M12 6.5V8m0 8v1.5"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M13 14h3M8 17.5h3"/></symbol><symbol id="i-insight" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol><symbol id="i-care" viewBox="0 0 24 24"><path d="M12 3v18M6.5 9h11"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol><symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3M20 17v.01"/></symbol><symbol id="i-rep" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-8"/><path d="M2 20h20"/></symbol>
 <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 00-3-3L5 17z"/><path d="M14 8l3 3"/></symbol>
 <symbol id="i-staff" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.2"/><circle cx="12" cy="10" r="2.6"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -96,6 +96,14 @@
     <button class="nav-item self-lookup-hide" data-view="followup"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg> <span>Follow-up</span></button>
     <button class="nav-item bible-study-admin-hide self-lookup-hide" data-view="reports"><svg class="ic" aria-hidden="true"><use href="#i-rep"/></svg> <span>Reports</span></button>
     <div class="ng-l admin-only">Admin</div>
+    <button class="nav-item pastoral-nav hidden" data-view="pastoral"><svg class="ic" aria-hidden="true"><use href="#i-care"/></svg> <span>Pastoral Care</span></button>
+    <button class="nav-item member-nav hidden" data-view="mine"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> <span>My Portal</span></button>
+    <button class="nav-item checkin-nav hidden" data-view="checkin"><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg> <span>Check-in</span></button>
+    <button class="nav-item children-nav hidden" data-view="children"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg> <span>Children’s Check-in</span></button>
+    <button class="nav-item insights-nav hidden" data-view="insights"><svg class="ic" aria-hidden="true"><use href="#i-insight"/></svg> <span>Insights</span></button>
+    <button class="nav-item comms-nav hidden" data-view="comms"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg> <span>Communication</span></button>
+    <button class="nav-item serving-nav hidden" data-view="serving"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg> <span>Serving Schedule</span></button>
+    <button class="nav-item finance-nav hidden" data-view="finance"><svg class="ic" aria-hidden="true"><use href="#i-money"/></svg> <span>Finance</span></button>
     <button class="nav-item super-admin-only" data-view="content"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg> <span>Website Content</span></button>
     <button class="nav-item admin-only" data-view="users"><svg class="ic" aria-hidden="true"><use href="#i-staff"/></svg> <span>Users & Permissions</span></button>
   </nav>
@@ -106,7 +114,7 @@
 <main class="main">
   <header class="topbar"><button id="mobileMenu" class="icon-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="portalSidebar"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button><div><div class="crumb">Church Management System</div><h2 id="pageTitle">Dashboard</h2></div><div class="top-actions"><button type="button" class="tt" data-theme-toggle aria-label="Light / dark theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button><span class="lang-pill">EN / አማ</span><button class="avatar" id="topAvatar" title="Account security / MFA" aria-label="Account security and multi-factor authentication">A</button></div></header>
 <div class="content">
-<section id="dashboardView" class="view">
+<section id="dashboardView" class="view"><div id="commsDashboard"></div>
   <div class="welcome-row"><div><span class="eyebrow">AMANUEL LOCAL CHURCH</span><h1>Church overview</h1><p>Manage people, departments and ministry activity from one secure workspace.</p></div><button class="primary write-action" id="quickAdd"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Add Person</button></div>
   <div class="qa">
     <button type="button" class="text-btn qa-b" data-view="members"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>People</button>
@@ -129,13 +137,13 @@
 
 <section id="membersView" class="view hidden"><div class="section-toolbar"><div><span class="eyebrow">PEOPLE DATABASE</span><h1>People & Members</h1><p>Search, add, update and manage member records based on your role.</p></div><div class="toolbar-actions"><button class="secondary hidden" id="manageChoirGroupsBtn"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg> Manage Choir Groups</button><button class="secondary" id="exportCsvTop">Export CSV (all)</button><button class="secondary" id="exportXlsxTop">Export Excel (filtered)</button><button class="secondary" id="copyPhonesTop">Copy Phone Numbers</button><button class="secondary" id="exportPhonesTop">Export Phone Numbers</button><button class="primary write-action" id="addPerson"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Add Person</button></div></div>
 <div class="filter-panel"><input id="memberSearch" placeholder="Search name, phone, ID or family…"><select id="ageFilter" class="self-lookup-hide"><option value="">All age groups</option><option>Children</option><option>Youth</option><option>Adult</option><option>Senior</option></select><select id="deptFilter" class="self-lookup-hide"><option value="">All departments</option></select><select id="subgroupFilter" class="self-lookup-hide"><option value="">All choir/worship groups</option></select><select id="statusFilter" class="self-lookup-hide"><option value="">All statuses</option><option>Member</option><option>Visitor</option><option>New Believer</option><option>Leader</option></select><select id="bibleStudyFilter" class="self-lookup-hide"><option value="">All Bible study statuses</option><option value="green">🟢 On track (green)</option><option value="yellow">🟡 Under 50% attendance (yellow)</option><option value="red">🔴 Not in a small group (red)</option></select><select id="sortFilter" class="self-lookup-hide"><option value="name_asc">Name (A–Z)</option><option value="name_desc">Name (Z–A)</option><option value="age_asc">Age (Low–High)</option><option value="age_desc">Age (High–Low)</option><option value="dept_asc">Department (A–Z)</option><option value="dept_desc">Department (Z–A)</option></select></div>
-<div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>#</th><th>Person</th><th>Age</th><th>Group</th><th>Department</th><th>Choir/Worship</th><th>Status</th><th>Bible Study</th><th>Bible Study Teacher</th><th>Phone</th><th></th></tr></thead><tbody id="memberTable"></tbody></table></div></div><div id="memberDeletionRequests"></div></section>
+<div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th class="sel-cell"><input type="checkbox" id="memberSelectAll" title="Select all with a phone number"></th><th>#</th><th>Person</th><th>Age</th><th>Group</th><th>Department</th><th>Choir/Worship</th><th>Status</th><th>Bible Study</th><th>Bible Study Teacher</th><th>Phone</th><th></th></tr></thead><tbody id="memberTable"></tbody></table></div></div><div id="memberDeletionRequests"></div><div id="memberSelectBar" class="select-bar hidden"><span id="selectBarCount"></span><button type="button" class="secondary" id="selCopy">Copy numbers</button><button type="button" class="secondary" id="selMessage">Message</button><button type="button" class="primary" id="selCall">Call</button><button type="button" class="text-btn" id="selClear">Clear</button></div></section>
 
 <section id="familiesView" class="view hidden"><div class="section-toolbar"><div><span class="eyebrow">HOUSEHOLDS</span><h1>Families</h1><p>See households and the people linked to them.</p></div></div><div id="familyGrid" class="family-grid"></div></section>
 
 <section id="departmentsView" class="view hidden"><div class="section-toolbar"><div><span class="eyebrow">MINISTRY STRUCTURE</span><h1>Departments</h1><p>Department-level access and membership overview. Deletion requires a justified request and Super Admin approval.</p></div><button class="primary admin-only" id="addDepartment">＋ Add Department</button></div><div id="departmentGrid" class="department-grid"></div><div id="departmentMembersPanel" class="panel admin-only hidden"><h3>View members by department</h3><label>Department<select id="departmentMembersSelect"><option value="">Choose a department…</option></select></label><div id="departmentMembersList"></div></div></section>
 
-<section id="attendanceView" class="view hidden"><div class="section-toolbar"><div><span class="eyebrow">MINISTRY ACTIVITY</span><h1>Attendance</h1><p>Record each attendee’s name, father’s name, service, and department. Records are stored in PostgreSQL and protected by Row-Level Security.</p></div><button class="primary write-action" id="markAttendance">＋ Record Attendance</button></div>
+<section id="attendanceView" class="view hidden"><div class="section-toolbar"><div><span class="eyebrow">MINISTRY ACTIVITY</span><h1>Attendance</h1><p>Record each attendee’s name, father’s name, service, and department. Records are stored in PostgreSQL and protected by Row-Level Security.</p></div><div class="toolbar-actions"><button class="primary write-action" id="rosterAttendance">✔ Take Attendance</button><button class="secondary write-action" id="markAttendance">＋ Record One Person</button></div></div>
 <div class="filter-panel"><select id="attendancePeriod"><option value="">All time</option><option value="1">Last 1 month</option><option value="3">Last 3 months</option><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="custom">Custom range</option></select><label id="attendanceFromWrap" class="hidden">From<input id="attendanceFrom" type="date"></label><label id="attendanceToWrap" class="hidden">To<input id="attendanceTo" type="date"></label></div>
 <div class="panel"><div id="attendanceList"></div></div></section>
 
@@ -164,6 +172,14 @@
 </div>
 <div class="panel"><h3>Security status</h3><p class="muted">Authentication: Supabase Auth · Database: PostgreSQL · Access control: Row-Level Security · MFA: authenticator-app support · Audit: database triggers · Backups: configure Supabase backups and an off-site encrypted backup policy.</p></div><div class="panel"><h3>Data governance</h3><p class="muted">Use reports for ministry planning. Do not share personal information outside authorized church leadership. Member data is accessed only through authenticated sessions and database RLS policies.</p></div></section>
 
+<section id="financeView" class="view hidden"></section>
+<section id="servingView" class="view hidden"></section>
+<section id="insightsView" class="view hidden"></section>
+<section id="pastoralView" class="view hidden"></section>
+<section id="mineView" class="view hidden"></section>
+<section id="checkinView" class="view hidden"></section>
+<section id="childrenView" class="view hidden"></section>
+<section id="commsView" class="view hidden"></section>
 <section id="contentView" class="view hidden">
   <div class="section-toolbar"><div><span class="eyebrow">PUBLIC WEBSITE</span><h1>Website Content</h1><p>Publish Daily Updates, Sermons & Teachings, and feature Events on the public site. Only Super Admins can publish content.</p></div></div>
   <div class="content-tabs">
@@ -209,7 +225,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="supabase-config.js"></script>
 <script src="ethiopian-calendar.js"></script>
-<script src="portal.js"></script>
+<script src="portal.js?v=20261220"></script><script src="finance.js?v=20261220"></script><script src="comms.js?v=20261221"></script><script src="serving.js?v=20261222"></script><script src="insights.js?v=20261223"></script><script src="vendor/qrcode.js"></script><script src="vendor/jsQR.js"></script><script src="pastoral.js?v=20261224"></script><script src="member.js?v=20261225"></script><script src="checkin.js?v=20261225"></script><script src="children.js?v=20261225"></script>
 <nav class="btm" aria-label="Quick menu">
   <button type="button" class="text-btn" data-view="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>Home</button>
   <button type="button" class="text-btn" data-view="members"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>People</button>

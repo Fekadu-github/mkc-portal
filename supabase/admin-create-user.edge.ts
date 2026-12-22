@@ -3,7 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
-const roles = new Set(['super_admin','secretary','pastor','department_user','viewer']);
+const roles = new Set(['super_admin','secretary','pastor','department_user','viewer','treasurer','elder','member']);
 const reply = (body: unknown, status=200) => new Response(JSON.stringify(body), {status,headers:{...corsHeaders,'Content-Type':'application/json'}});
 
 Deno.serve(async (request: Request) => {
@@ -23,13 +23,20 @@ Deno.serve(async (request: Request) => {
   if(profileError||!callerProfile?.active||callerProfile.role!=='super_admin') return reply({error:'Only Super Admins can create portal users.'},403);
 
   const input=await request.json().catch(()=>null);
-  const full_name=String(input?.full_name??'').trim(),email=String(input?.email??'').trim().toLowerCase(),password=String(input?.password??''),role=String(input?.role??'viewer'),department_id=input?.department_id||null;
+  const full_name=String(input?.full_name??'').trim(),email=String(input?.email??'').trim().toLowerCase(),password=String(input?.password??''),role=String(input?.role??'viewer'),department_id=input?.department_id||null,person_id=String(input?.person_id??'').trim()||null;
   if(!full_name||!/^\S+@\S+\.\S+$/.test(email)||password.length<8||!roles.has(role)) return reply({error:'Enter a full name, valid email, password of at least 8 characters, and valid role.'},400);
   if(role==='department_user'&&!department_id) return reply({error:'Department users must be assigned a department.'},400);
+  if(role==='member'){
+    if(!person_id||!/^[0-9a-f-]{36}$/i.test(person_id)) return reply({error:'Choose the member this sign-in belongs to.'},400);
+    const {data:person}=await admin.from('people').select('id').eq('id',person_id).maybeSingle();
+    if(!person) return reply({error:'That member record was not found.'},400);
+    const {data:taken}=await admin.from('profiles').select('id').eq('person_id',person_id).maybeSingle();
+    if(taken) return reply({error:'This member already has a sign-in account.'},400);
+  }
 
   const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name}});
   if(createError||!created.user) return reply({error:createError?.message??'Could not create the user.'},400);
-  const {error:saveError}=await admin.from('profiles').upsert({id:created.user.id,full_name,role,department_id:department_id||null,active:true});
+  const {error:saveError}=await admin.from('profiles').upsert({id:created.user.id,full_name,role,department_id:role==='member'?null:(department_id||null),person_id:role==='member'?person_id:null,active:true});
   if(saveError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:`User was not created: ${saveError.message}`},400);}
   return reply({id:created.user.id,email,full_name,role,department_id:department_id||null},201);
 });
