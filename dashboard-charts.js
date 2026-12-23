@@ -14,22 +14,26 @@ function chart(title,ms,values){const max=Math.max(1,...values);
   return card(title,`<div style="display:flex;align-items:flex-end;gap:8px;height:180px">${values.map((v,i)=>`<div style="flex:1;min-width:0;text-align:center;font-size:11px;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><b>${Math.round(v).toLocaleString()}</b><div style="height:${v/max*130}px;background:${heat(v,max)};border-radius:6px 6px 0 0"></div><span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${ms[i].label}</span></div>`).join('')}</div>`)}
 function bars(title,items){const max=Math.max(1,...items.map(x=>x[1]));
   return card(title,items.map(([n,v])=>`<div style="margin:8px 0;font-size:13px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(n)}</span><b>${v}</b></div><div style="height:10px;width:${v/max*100}%;background:${heat(v,max)};border-radius:6px"></div></div>`).join('')||'<p>0</p>')}
-function pie(title,items){const total=items.reduce((t,x)=>t+x[1],0);let at=0;
-  const stops=items.map(([,v],i)=>{const a=at;at+=total?v/total*100:0;return `${COLORS[i%8]} ${a}% ${at}%`}).join(',');
-  return card(title,`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="width:130px;height:130px;border-radius:50%;background:${total?`conic-gradient(${stops})`:'#cbd5e1'}"></div><div style="font-size:13px">${items.map(([n,v],i)=>`<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORS[i%8]}"></span> ${esc(n)}: <b>${v}</b> (${total?Math.round(v/total*100):0}%)</div>`).join('')||'0'}</div></div>`)}
+function rates(title,items){return card(title,items.map(([n,p,t])=>{const r=t?Math.round(p/t*100):0,c=!t?'#94a3b8':r<50?'#dc2626':r<=80?'#eab308':'#16a34a';
+  return `<div style="margin:8px 0;font-size:13px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(n)}</span><b style="color:${c}">${t?r+'%':'0% (no records)'}</b></div><div style="height:10px;background:#94a3b833;border-radius:6px"><div style="height:10px;width:${r}%;background:${c};border-radius:6px"></div></div></div>`}).join('')||'<p>0</p>')}
+function pie(title,items,colors=COLORS){const total=items.reduce((t,x)=>t+x[1],0);let at=0;
+  const stops=items.map(([,v],i)=>{const a=at;at+=total?v/total*100:0;return `${colors[i%8]} ${a}% ${at}%`}).join(',');
+  return card(title,`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="width:130px;height:130px;border-radius:50%;background:${total?`conic-gradient(${stops})`:'#cbd5e1'}"></div><div style="font-size:13px">${items.map(([n,v],i)=>`<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${colors[i%8]}"></span> ${esc(n)}: <b>${v}</b> (${total?Math.round(v/total*100):0}%)</div>`).join('')||'0'}</div></div>`)}
 window.renderDashCharts=async function(){
   const host=document.getElementById('dashboardView'),role=currentUser?.role;
   if(!host||!role||role==='member'||!window.EthiopianCalendar||Date.now()-last<60000)return;
   last=Date.now();
   const ms=months(),from=new Date(Date.now()-220*864e5).toISOString().slice(0,10);
   const money=['super_admin','pastor','treasurer','elder'].includes(role);
-  const [att,inc,ppl,groups,gm,pd]=await Promise.all([
+  const [att,inc,ppl,groups,gm,pd,rec]=await Promise.all([
     all(()=>supabaseClient.from('attendance').select('attendance_date,present_count').gte('attendance_date',from).order('id')),
     money?all(()=>supabaseClient.from('finance_income').select('income_date,amount').eq('status','posted').gte('income_date',from).order('id')):null,
     all(()=>supabaseClient.from('people').select('*').eq('status','member').order('id')),
     all(()=>supabaseClient.from('small_groups').select('id,name').order('id')),
     all(()=>supabaseClient.from('small_group_members').select('small_group_id,person_id').order('small_group_id').order('person_id')),
-    all(()=>supabaseClient.from('person_departments').select('person_id,departments(name)').order('person_id'))]);
+    all(()=>supabaseClient.from('person_departments').select('person_id,departments(name)').order('person_id')),
+    all(()=>supabaseClient.from('small_group_attendance_records').select('present,small_group_attendance_sessions(small_group_id)').order('session_id').order('person_id'))]);
+  const rate=(label,rows)=>[label,rows.filter(r=>r.present).length,rows.length];
   const members=ppl||[],ids=new Set(members.map(p=>p.id)),mine=(gm||[]).filter(x=>ids.has(x.person_id));
   const inGroup=new Set(mine.map(x=>x.person_id)).size;
   const age=p=>{const b=p.date_of_birth||p.birth_date||p.dob;return b?Math.floor((Date.now()-new Date(b))/31557600000):null};
@@ -43,8 +47,9 @@ window.renderDashCharts=async function(){
     +(money&&inc?chart('Giving (ETB)',ms,sum(inc,'income_date','amount')):'')
     +(money&&!inc?'<div class="panel">Giving could not be loaded.</div>':'')
     +(ppl?chart('Members (growth)',ms,ms.map(m=>ppl.filter(p=>key(et(p.membership_date||p.created_at))<=m.k).length)):'')
-    +(ppl&&gm?pie('Members in Bible study',[['In a group',inGroup],['Not in a group',members.length-inGroup]]):'')
+    +(ppl&&gm?pie('Members in Bible study',[['In a group',inGroup],['Not in a group',members.length-inGroup]],['#16a34a','#dc2626']):'')
     +(groups&&gm?bars('Bible study group sizes',groups.map(g=>[g.name,mine.filter(x=>x.small_group_id===g.id).length])):'')
+    +(rec&&groups?rates('Bible study attendance',[rate('All groups',rec),...groups.map(g=>rate(g.name,rec.filter(r=>r.small_group_attendance_sessions?.small_group_id===g.id)))]):'')
     +(ppl?pie('Age groups',ages):'')
     +(pd&&ppl?bars('Members by department',Object.entries(depts).sort((a,b)=>b[1]-a[1])):'');
 };
