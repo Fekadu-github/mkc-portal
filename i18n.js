@@ -8,17 +8,20 @@ function eth(y,m,d){const e=C.gregorianToEthiopian(y,m,d),n=C.ETHIOPIAN_MONTHS[e
 function dates(t){if(!C||/[ሀ-፿]|Meskerem|Tikimt|Hidar|Tahsas|Tir |Yekatit|Megabit|Miazia|Miyazya|Ginbot|Sene|Hamle|Nehase|Pag?ume/.test(t))return t;
   return t.replace(/\b(20\d\d)-(\d\d)-(\d\d)\b/g,(a,y,m,d)=>`${a} (${eth(+y,+m,+d)})`)
    .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}), (20\d\d)\b/g,(a,m,d,y)=>`${a} (${eth(+y,EN.findIndex(x=>x.startsWith(m.toLowerCase()))+1,+d)})`)}
+const seen=new WeakMap();
 function node(n){const p=n.parentElement;if(!p||p.closest('script,style,textarea,option,[contenteditable]'))return;
-  let t=n.nodeValue;const k=t.trim();
+  let m=seen.get(n);if(!m||m.out!==n.nodeValue){m={orig:n.nodeValue};seen.set(n,m)}
+  let t=m.orig;const k=t.trim();
   if(lang==='am'&&AM[k]&&p.closest('button,a,label,h1,h2,h3,th,span,summary,p,b,div'))t=t.replace(k,AM[k]);
-  t=dates(t);if(t!==n.nodeValue)n.nodeValue=t}
+  t=dates(t);m.out=t;if(t!==n.nodeValue)n.nodeValue=t}
 function walk(root){if(root.nodeType===3)return node(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())node(n)}
 walk(document.body);
 new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?node(m.target):m.addedNodes.forEach(walk))).observe(document.body,{childList:true,subtree:true,characterData:true});
-const use=l=>{try{localStorage.setItem('amanuel_meserete_kristos_language',l)}catch(e){}if(l!==lang)location.reload()};
+const use=l=>{try{localStorage.setItem('amanuel_meserete_kristos_language',l)}catch(e){}if(l===lang)return;lang=l;walk(document.body);paint()};
 document.querySelectorAll('.lang-btn').forEach(b=>b.addEventListener('click',()=>use(b.dataset.lang)));
 document.querySelector('.lang-pill')?.addEventListener('click',()=>use(lang==='am'?'en':'am'));
 const pill=document.querySelector('.lang-pill');
-if(pill)pill.innerHTML=[['en','EN'],['am','አማ']].map(([l,t])=>`<span style="padding:4px 10px;border-radius:999px;${l===lang?'background:#16a34a;color:#fff':'opacity:.55'}">${t}</span>`).join(' ');
+const paint=()=>{if(pill)pill.innerHTML=[['en','EN'],['am','አማ']].map(([l,t])=>`<span style="padding:4px 10px;border-radius:999px;${l===lang?'background:#16a34a;color:#fff':'opacity:.55'}">${t}</span>`).join(' ');};
+paint();
 const css=document.createElement('style');css.textContent='.lang-btn.active{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}';document.head.appendChild(css);
 })();
