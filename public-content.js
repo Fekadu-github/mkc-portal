@@ -222,9 +222,9 @@
       });
       document.body.appendChild(box);
     }
-    const gv = await client.from('site_settings').select('key,value').in('key', ['give_name', 'give_cbe', 'give_berhan', 'give_telebirr', 'give_cbebirr']);
+    const gv = await client.from('site_settings').select('key,value').in('key', ['give_name', 'give_building', 'give_tithe']);
     const g = Object.fromEntries((gv.data || []).map((r) => [r.key, r.value]));
-    const accounts = [['Building and construction (CBE)', g.give_cbe], ['Monthly tithe and other giving (Berhan Bank)', g.give_berhan], ['Telebirr', g.give_telebirr], ['CBE Birr', g.give_cbebirr]].filter((x) => x[1]);
+    const accounts = [['Building and construction (CBE) · የሕንፃ ግንባታ', g.give_building], ['Monthly tithe and other giving (Berhan Bank) · አሥራትና ሌሎች ስጦታዎች', g.give_tithe]].filter((x) => x[1]);
     if (accounts.length && !document.getElementById('give')) {
       const s = document.createElement('section');
       s.id = 'give'; s.style.cssText = 'padding:48px 20px;text-align:center';

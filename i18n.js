@@ -1,6 +1,6 @@
 /* Amharic/English switch and Ethiopian dates beside Gregorian ones */
 (function(){
-let lang='en';try{lang=localStorage.getItem('mkcLang')||'en'}catch(e){}
+let lang='en';try{lang=localStorage.getItem('amanuel_meserete_kristos_language')||'en'}catch(e){}
 const AM={'Dashboard':'ዳሽቦርድ','Home':'መነሻ','People':'ሰዎች','Families':'ቤተሰቦች','Departments':'ክፍሎች','Attendance':'መገኘት','Follow-up':'ክትትል','Events':'ዝግጅቶች','Finance':'ፋይናንስ','Communication':'መገናኛ','Serving Schedule':'የአገልግሎት መርሐግብር','Insights':'ትንተና','Pastoral Care':'የእረኝነት አገልግሎት','My Portal':'የእኔ ገጽ','Check-in':'መግቢያ መመዝገቢያ','Children’s Check-in':'የልጆች መመዝገቢያ','Facilities & Assets':'አዳራሾችና ንብረቶች','Documents':'ሰነዶች','Website Content':'የድረ ገጽ ይዘት','Public Website':'ይፋዊ ድረ ገጽ','Sign out':'ውጣ','Menu':'ማውጫ','Church overview':'የቤተ ክርስቲያን አጠቃላይ እይታ','Add Person':'ሰው ጨምር','Total People':'ጠቅላላ ሰዎች','Age groups':'የዕድሜ ክልሎች','Recent registrations':'የቅርብ ምዝገባዎች','Department snapshot':'የክፍሎች እይታ','Announcements':'ማስታወቂያዎች','Take attendance':'መገኘት መዝግብ','Search people':'ሰው ፈልግ','Save':'አስቀምጥ','Cancel':'ሰርዝ','Delete':'አጥፋ','Edit':'አስተካክል','Open':'ክፈት','Upload':'ስቀል','Approve':'አጽድቅ','Reject':'ውድቅ አድርግ','Remove':'አስወግድ','Title':'ርዕስ','Category':'ምድብ','Room':'አዳራሽ','Purpose':'ዓላማ','From':'ከ','To':'እስከ','Name':'ስም','Phone':'ስልክ','Email':'ኢሜይል','Address':'አድራሻ','Status':'ሁኔታ','Date':'ቀን','Person':'ሰው','Reason':'ምክንያት','Assigned to':'ኃላፊ','Book a room':'አዳራሽ ያስይዙ','Request booking':'ቦታ ማስያዝ ጠይቅ','Upcoming bookings':'የተያዙ ቦታዎች','Assets and inventory':'ንብረቶች','Upload a document':'ሰነድ ይስቀሉ','Contact Info':'የመገናኛ መረጃ','Save Contact Info':'መረጃውን አስቀምጥ','About':'ስለ እኛ','Sermons':'ስብከቶች','Contact':'ያግኙን','Give':'ስጦታ ይስጡ','Attendance (total present)':'መገኘት (ጠቅላላ)','Giving (ETB)':'ስጦታ (ብር)','Members (growth)':'የአባላት ዕድገት','Members in Bible study':'በመጽሐፍ ቅዱስ ጥናት ያሉ አባላት','Bible study attendance':'የመጽሐፍ ቅዱስ ጥናት መገኘት','Members by department':'አባላት በክፍል'};
 const EN=['january','february','march','april','may','june','july','august','september','october','november','december'];
 const C=window.EthiopianCalendar;
@@ -15,8 +15,13 @@ function node(n){const p=n.parentElement;if(!p||p.closest('script,style,textarea
 function walk(root){if(root.nodeType===3)return node(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())node(n)}
 walk(document.body);
 new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?node(m.target):m.addedNodes.forEach(walk))).observe(document.body,{childList:true,subtree:true,characterData:true});
-const b=document.createElement('button');b.type='button';b.textContent=lang==='am'?'English':'አማርኛ';
-b.style.cssText='position:fixed;right:8px;top:45%;z-index:998;padding:8px 10px;border-radius:999px;border:1px solid #888;background:#fff;color:#111;font-size:12px';
-b.onclick=()=>{try{localStorage.setItem('mkcLang',lang==='am'?'en':'am')}catch(e){}location.reload()};
-document.body.appendChild(b);
+const use=l=>{try{localStorage.setItem('amanuel_meserete_kristos_language',l)}catch(e){}if(l!==lang)location.reload()};
+let btns=[...document.querySelectorAll('.lang-btn')];
+if(!btns.length){
+  const box=document.createElement('div');box.style.cssText='display:flex;gap:4px;margin-left:auto';
+  btns=[['en','EN'],['am','አማ']].map(([l,t])=>{const b=document.createElement('button');b.type='button';b.className='lang-btn';b.dataset.lang=l;b.textContent=t;
+    b.style.cssText='padding:6px 10px;border-radius:999px;border:1px solid #888;cursor:pointer;'+(l===lang?'background:#1f3a5f;color:#fff':'background:#fff;color:#111');box.appendChild(b);return b});
+  (document.querySelector('header.topbar')||document.body).appendChild(box);
+}
+btns.forEach(b=>b.addEventListener('click',()=>use(b.dataset.lang)));
 })();

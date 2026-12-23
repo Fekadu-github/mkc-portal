@@ -3,7 +3,7 @@
 // - Pages and scripts are fetched from the network first, so a new version reaches people at once; the saved copy is used only when offline.
 // - Supabase (the database, sign-in, files) is NEVER saved or answered by this worker: data is always live and sign-in tokens are never stored here.
 // Change VERSION on every deploy that changes files in PRECACHE, so old copies are removed.
-const VERSION = 'mkc-v22';
+const VERSION = 'mkc-v24';
 const SHELL = VERSION + '-shell';
 const RUNTIME = VERSION + '-runtime';
 const PRECACHE = [
