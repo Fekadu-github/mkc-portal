@@ -205,14 +205,22 @@
   // and the homepage contact section. Falls back to the static markup already
   // in the page if Supabase is unreachable or not yet configured. ----
   async function loadSiteSettings() {
-    const live = await client.from('site_settings').select('value').eq('key', 'live_url').maybeSingle();
-    const url = live.data && live.data.value;
-    if (url && /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|facebook\.com|fb\.watch|t\.me)\//i.test(url) && !document.getElementById('liveBanner')) {
-      const a = document.createElement('a');
-      a.id = 'liveBanner'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
-      a.textContent = '🔴 We are live — watch now';
-      a.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:999;max-width:360px;margin:auto;padding:14px;border-radius:999px;background:#b3261e;color:#fff;font-weight:700;text-align:center;text-decoration:none';
-      document.body.appendChild(a);
+    const live = await client.from('site_settings').select('key,value').in('key', ['live_url', 'live_facebook', 'live_telegram']);
+    const ok = /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|facebook\.com|fb\.watch|t\.me)\//i;
+    const links = (live.data || []).filter((r) => r.value && ok.test(r.value));
+    if (links.length && !document.getElementById('liveBanner')) {
+      const box = document.createElement('div');
+      box.id = 'liveBanner';
+      box.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:999;max-width:360px;margin:auto;display:flex;flex-direction:column;gap:8px';
+      links.forEach((r) => {
+        const a = document.createElement('a');
+        const name = /facebook|fb\.watch/i.test(r.value) ? 'Facebook' : /t\.me/i.test(r.value) ? 'Telegram' : 'YouTube';
+        a.href = r.value; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = '🔴 Live on ' + name;
+        a.style.cssText = 'padding:12px;border-radius:999px;background:#b3261e;color:#fff;font-weight:700;text-align:center;text-decoration:none';
+        box.appendChild(a);
+      });
+      document.body.appendChild(box);
     }
     const targets = document.querySelectorAll('.js-address-line,.js-address-note,.js-phone-link,.js-email-link');
     if (!targets.length) return;
