@@ -48,3 +48,11 @@ body.cine section h2{font-size:clamp(2.2rem,6vw,5rem);letter-spacing:-.03em;line
 .reveal.in{opacity:1;transform:none}
 @keyframes bob{50%{transform:translate(-50%,10px)}}
 @keyframes run{to{transform:translateX(-50%)}}
+
+/* stacking screens */
+body.cine main>section.stack{position:sticky;box-shadow:0 -24px 50px rgba(0,0,0,.28)}
+body.cine main>section.hero.stack{position:sticky}
+body.cine main.flat>section.stack{position:relative;top:0!important}
+body.cine main>section:not(.hero){min-height:100svh}
+body.cine .ribbon div{animation:none}
+body.cine .hero-overlay{position:absolute;inset:0;transform-origin:center;background:radial-gradient(circle at 25% 70%,rgba(142,212,242,.22),transparent 40%),radial-gradient(circle at 80% 20%,rgba(255,200,120,.18),transparent 35%)}
