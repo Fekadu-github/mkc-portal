@@ -78,7 +78,7 @@ async function delAnn(id){if(!confirm('Delete this announcement?'))return;const 
 function renderDashBanner(){
   const el=$('commsDashboard');if(!el)return;
   const list=C.ann.filter(activeAnn).slice(0,3);
-  el.innerHTML=list.length?`<div class="comms-banner"><div class="comms-banner-head"><b>📣 Announcements</b><button class="text-btn" data-ca="openComms">See all</button></div>${list.map(a=>`<div class="comms-banner-item"><b>${esc(a.title)}</b> <small class="muted">${a.audience==='all'?'Whole church':esc(deptName(a.department_id))}</small><br><span>${esc(a.body.length>160?a.body.slice(0,157)+'…':a.body)}</span></div>`).join('')}</div>`:'';
+  el.innerHTML=list.length?`<div class="comms-banner"><div class="comms-banner-head"><b>📣 Announcements</b><button class="text-btn" data-ca="openComms">See all</button></div>${list.map(a=>`<div class="comms-banner-item"><b>${esc(a.title)}</b> <small class="muted">${a.audience==='all'?'Whole church':esc(deptName(a.department_id))}</small><br><span>${esc(a.body.length>160?a.body.slice(0,157)+'…':a.body)}</span></div>`).join('')}</div>`:`<div class="comms-banner"><div class="comms-banner-head"><b>📣 Announcements</b><button class="text-btn" data-ca="openComms">Add or see all</button></div><div class="comms-banner-item">${C.error?'Announcements could not be loaded: '+esc(C.error):'No current announcements.'}</div></div>`;
 }
 
 /* ---------- birthdays & anniversaries ---------- */
