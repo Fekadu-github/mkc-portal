@@ -18,4 +18,7 @@ new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?node(m.target):m
 const use=l=>{try{localStorage.setItem('amanuel_meserete_kristos_language',l)}catch(e){}if(l!==lang)location.reload()};
 document.querySelectorAll('.lang-btn').forEach(b=>b.addEventListener('click',()=>use(b.dataset.lang)));
 document.querySelector('.lang-pill')?.addEventListener('click',()=>use(lang==='am'?'en':'am'));
+const pill=document.querySelector('.lang-pill');
+if(pill)pill.innerHTML=[['en','EN'],['am','አማ']].map(([l,t])=>`<span style="padding:4px 10px;border-radius:999px;${l===lang?'background:#16a34a;color:#fff':'opacity:.55'}">${t}</span>`).join(' ');
+const css=document.createElement('style');css.textContent='.lang-btn.active{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}';document.head.appendChild(css);
 })();
