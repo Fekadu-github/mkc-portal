@@ -26,12 +26,19 @@ async function render(){
     <label>To<input type="datetime-local" name="ends_at" required></label></div>
     <div class="form-actions"><button class="primary">Request booking</button></div></form></div>
   <div class="panel table-panel"><h3>Upcoming bookings</h3><div class="table-wrap"><table><tbody>${b.data.map(x=>`<tr><td>${esc(room(x.room_id))}</td><td>${esc(x.purpose)}</td><td>${esc(day(x.starts_at))} – ${esc(day(x.ends_at))}</td><td>${x.status}</td><td>${approver()&&x.status==='pending'?`<button data-id="${x.id}" data-s="approved">Approve</button> <button data-id="${x.id}" data-s="rejected">Reject</button>`:''}${(approver()||x.requested_by===currentAuth.user.id)&&['pending','approved'].includes(x.status)?` <button data-id="${x.id}" data-s="cancelled">Cancel</button>`:''}</td></tr>`).join('')||'<tr><td>No upcoming bookings.</td></tr>'}</tbody></table></div></div>
-  <div class="panel table-panel"><h3>Assets and inventory</h3>${office()?`<form id="asForm"><div class="form-grid"><label>Item<input name="name" required></label><label>Quantity<input type="number" name="quantity" value="1" min="0" required></label><label>Location<input name="location"></label><label>Condition<select name="condition"><option>good</option><option>needs repair</option><option>broken</option></select></label></div><div class="form-actions"><button class="primary">Add item</button></div></form><form id="rmForm"><label>New room<input name="name" required></label><button>Add room</button></form>`:''}
+  <div class="panel table-panel"><h3>Assets and inventory</h3><button type="button" id="asExport">Export to Excel</button>${office()?`<form id="asForm"><div class="form-grid"><label>Item<input name="name" required></label><label>Quantity<input type="number" name="quantity" value="1" min="0" required></label><label>Location<input name="location"></label><label>Condition<select name="condition"><option>good</option><option>needs repair</option><option>broken</option></select></label></div><div class="form-actions"><button class="primary">Add item</button></div></form><form id="rmForm"><label>New room<input name="name" required></label><button>Add room</button></form>`:''}
     <div class="table-wrap"><table><thead><tr><th>Item</th><th>Qty</th><th>Location</th><th>Condition</th><th></th></tr></thead><tbody>${a.data.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.quantity}</td><td>${esc(x.location||'')}</td><td>${esc(x.condition)}</td><td>${office()?`<button data-del="${x.id}">Remove</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`;
   const submit=(id,table,fix,msg)=>{const f=document.getElementById(id);if(f)f.onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(f));try{fix(o)}catch(x){toast('Check the dates');return}run(sb().from(table).insert(o),msg)}};
   submit('bkForm','room_bookings',o=>{o.starts_at=new Date(o.starts_at).toISOString();o.ends_at=new Date(o.ends_at).toISOString()},'Booking requested');
   submit('asForm','assets',()=>{},'Item added');
   submit('rmForm','rooms',()=>{},'Room added');
+  document.getElementById('asExport').onclick=()=>{
+    if(!a.data.length){toast('No assets to export yet');return}
+    const cell=x=>{let s=String(x??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+    const rows=[['Item','Quantity','Location','Condition','Registered'],...a.data.map(x=>[x.name,x.quantity,x.location,x.condition,String(x.created_at||'').slice(0,10)])];
+    const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    const l=document.createElement('a');l.href=url;l.download='mkc-assets-'+new Date().toLocaleDateString('en-CA')+'.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   v.onclick=e=>{const t=e.target.dataset;
     if(t.s)run(sb().from('room_bookings').update({status:t.s}).eq('id',t.id),'Booking '+t.s);
     if(t.del){if(!t.sure){t.sure='1';e.target.textContent='Click again to remove';return}run(sb().from('assets').delete().eq('id',t.del),'Item removed')}};
