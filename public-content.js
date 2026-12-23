@@ -207,7 +207,7 @@
   async function loadSiteSettings() {
     const live = await client.from('site_settings').select('value').eq('key', 'live_url').maybeSingle();
     const url = live.data && live.data.value;
-    if (url && /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|facebook\.com|fb\.watch)\//i.test(url) && !document.getElementById('liveBanner')) {
+    if (url && /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|facebook\.com|fb\.watch|t\.me)\//i.test(url) && !document.getElementById('liveBanner')) {
       const a = document.createElement('a');
       a.id = 'liveBanner'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
       a.textContent = '🔴 We are live — watch now';
