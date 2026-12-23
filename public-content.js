@@ -205,6 +205,15 @@
   // and the homepage contact section. Falls back to the static markup already
   // in the page if Supabase is unreachable or not yet configured. ----
   async function loadSiteSettings() {
+    const live = await client.from('site_settings').select('value').eq('key', 'live_url').maybeSingle();
+    const url = live.data && live.data.value;
+    if (url && /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|facebook\.com|fb\.watch)\//i.test(url) && !document.getElementById('liveBanner')) {
+      const a = document.createElement('a');
+      a.id = 'liveBanner'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = '🔴 We are live — watch now';
+      a.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:999;max-width:360px;margin:auto;padding:14px;border-radius:999px;background:#b3261e;color:#fff;font-weight:700;text-align:center;text-decoration:none';
+      document.body.appendChild(a);
+    }
     const targets = document.querySelectorAll('.js-address-line,.js-address-note,.js-phone-link,.js-email-link');
     if (!targets.length) return;
     const { data, error } = await client.from('site_settings').select('key,value');
