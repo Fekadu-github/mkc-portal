@@ -142,3 +142,13 @@ tbody tr:hover td{background:var(--hov)}
 .department-card .dept-icon{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--bl) 16%,transparent);color:var(--bl)}
 .department-card .dept-icon .ic,.small-group-card .dept-icon .ic{width:22px;height:22px}
 .small-group-card .dept-icon{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--gr) 16%,transparent);color:var(--gr)}
+
+/* phone layout */
+@media (max-width:760px){
+  .btm{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
+  input,select,textarea{font-size:16px!important}
+  button,.nav-item,input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
+  .form-grid{grid-template-columns:1fr!important}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .form-actions button{flex:1}
+}

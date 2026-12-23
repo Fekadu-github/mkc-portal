@@ -34,7 +34,7 @@ async function render(){
   submit('rmForm','rooms',()=>{},'Room added');
   v.onclick=e=>{const t=e.target.dataset;
     if(t.s)run(sb().from('room_bookings').update({status:t.s}).eq('id',t.id),'Booking '+t.s);
-    if(t.del){if(e.target.textContent==='Remove'){e.target.textContent='Click again to remove';return}run(sb().from('assets').delete().eq('id',t.del),'Item removed')}};
+    if(t.del){if(!t.sure){t.sure='1';e.target.textContent='Click again to remove';return}run(sb().from('assets').delete().eq('id',t.del),'Item removed')}};
 }
 window.renderFacilities=render;
 window.setupFacilitiesAccess=()=>document.querySelector('.facilities-nav')?.classList.toggle('hidden',!staff());

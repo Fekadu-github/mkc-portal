@@ -222,6 +222,22 @@
       });
       document.body.appendChild(box);
     }
+    const gv = await client.from('site_settings').select('key,value').in('key', ['give_name', 'give_cbe', 'give_telebirr', 'give_cbebirr']);
+    const g = Object.fromEntries((gv.data || []).map((r) => [r.key, r.value]));
+    const accounts = [['CBE account', g.give_cbe], ['Telebirr', g.give_telebirr], ['CBE Birr', g.give_cbebirr]].filter((x) => x[1]);
+    if (accounts.length && !document.getElementById('give')) {
+      const s = document.createElement('section');
+      s.id = 'give'; s.style.cssText = 'padding:48px 20px;text-align:center';
+      const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; s.appendChild(el); };
+      add('h2', 'Give');
+      if (g.give_name) add('p', g.give_name);
+      accounts.forEach(([n, v]) => add('p', n + ': ' + v));
+      const home = document.getElementById('home'); if (home) home.appendChild(s);
+      const a = document.createElement('a');
+      a.href = '#give'; a.textContent = 'Give';
+      a.style.cssText = 'position:fixed;right:8px;top:55%;z-index:998;padding:10px 16px;border-radius:999px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none';
+      document.body.appendChild(a);
+    }
     const targets = document.querySelectorAll('.js-address-line,.js-address-note,.js-phone-link,.js-email-link');
     if (!targets.length) return;
     const { data, error } = await client.from('site_settings').select('key,value');

@@ -37,7 +37,7 @@ async function render(){
   v.onclick=async e=>{const t=e.target,d=data.find(x=>x.id===(t.dataset.open||t.dataset.del));if(!d)return;
     if(t.dataset.open){const w=window.open('','_blank');const r=await sb().storage.from('documents').createSignedUrl(d.path,60);
       if(r.error){w?.close();toast(r.error.message)}else if(w)w.location=r.data.signedUrl;else toast('Allow pop-ups to open documents');return}
-    if(t.textContent==='Delete'){t.textContent='Click again to delete';return}
+    if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Click again to delete';return}
     let r=await sb().storage.from('documents').remove([d.path]);
     if(!r.error)r=await sb().from('documents').delete().eq('id',d.id);
     if(r.error)toast(r.error.message);else{toast('Deleted');render()}};
