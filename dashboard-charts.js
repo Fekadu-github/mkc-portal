@@ -22,8 +22,9 @@ window.renderDashCharts=async function(){
   const sum=(rows,date,val)=>ms.map(m=>rows.filter(r=>key(et(r[date]))===m.k).reduce((t,r)=>t+Number(r[val]),0));
   let box=document.getElementById('dashCharts');
   if(!box){box=document.createElement('div');box.id='dashCharts';box.style.cssText='display:flex;flex-wrap:wrap;gap:16px;margin-top:16px';host.appendChild(box)}
-  box.innerHTML=(att?.length?chart('Attendance (total present)',ms,sum(att,'attendance_date','present_count')):'')
-    +(inc?.length?chart('Giving (ETB)',ms,sum(inc,'income_date','amount')):'')
-    +(ppl?.length?chart('Members (growth)',ms,ms.map(m=>ppl.filter(p=>key(et(p.membership_date||p.created_at))<=m.k).length)):'');
+  box.innerHTML=(att?chart('Attendance (total present)',ms,sum(att,'attendance_date','present_count')):'')
+    +(money&&inc?chart('Giving (ETB)',ms,sum(inc,'income_date','amount')):'')
+    +(money&&!inc?'<div class="panel">Giving could not be loaded.</div>':'')
+    +(ppl?chart('Members (growth)',ms,ms.map(m=>ppl.filter(p=>key(et(p.membership_date||p.created_at))<=m.k).length)):'');
 };
 })();
