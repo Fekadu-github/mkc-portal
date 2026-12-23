@@ -16,3 +16,16 @@ function badges(){document.querySelectorAll('td:not([data-b])').forEach(td=>{con
   td.dataset.b=1;const b=document.createElement('span');b.className='badge';b.style.color=s[1];b.textContent=s[0]+' '+td.textContent.trim();td.replaceChildren(b)})}
 badges();new MutationObserver(badges).observe(document.body,{childList:true,subtree:true});
 })();
+/* Cinematic front page */
+(function(){
+const hero=document.querySelector('.hero');if(!hero)return;
+document.body.classList.add('cine');
+const cue=document.createElement('span');cue.className='cue';cue.textContent='↓';cue.setAttribute('aria-hidden','true');hero.appendChild(cue);
+const r=document.createElement('div');r.className='ribbon';r.setAttribute('aria-hidden','true');
+const t='WORSHIP ✦ አምልኮ ✦ SERVE ✦ አገልግሎት ✦ GROW ✦ ዕድገት ✦ ';
+r.innerHTML='<div>'+t.repeat(6)+'</div>';hero.after(r);
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.05});
+  document.querySelectorAll('#about,#updates,#events,#sermons,#contact').forEach(s=>{s.classList.add('reveal');io.observe(s)});
+}
+})();
