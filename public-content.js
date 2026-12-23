@@ -222,16 +222,17 @@
       });
       document.body.appendChild(box);
     }
-    const gv = await client.from('site_settings').select('key,value').in('key', ['give_name', 'give_building', 'give_tithe']);
+    const gv = await client.from('site_settings').select('key,value').like('key', 'give_%');
     const g = Object.fromEntries((gv.data || []).map((r) => [r.key, r.value]));
-    const accounts = [['Building and construction (CBE) · የሕንፃ ግንባታ', g.give_building], ['Monthly tithe and other giving (Berhan Bank) · አሥራትና ሌሎች ስጦታዎች', g.give_tithe]].filter((x) => x[1]);
+    const accounts = [['building', 'Building and construction (CBE) · የሕንፃ ግንባታ'], ['tithe', 'Monthly tithe and other giving (Berhan Bank) · አሥራትና ሌሎች ስጦታዎች'], ['other', 'Other giving']]
+      .filter(([k]) => g['give_' + k])
+      .map(([k, title]) => [g['give_' + k + '_title'] || title, g['give_' + k + '_holder'] || g.give_name, g['give_' + k]]);
     if (accounts.length && !document.getElementById('give')) {
       const s = document.createElement('section');
       s.id = 'give'; s.style.cssText = 'padding:48px 20px;text-align:center';
       const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; s.appendChild(el); };
       add('h2', 'Give');
-      if (g.give_name) add('p', g.give_name);
-      accounts.forEach(([n, v]) => add('p', n + ': ' + v));
+      accounts.forEach(([title, holder, number]) => { add('h3', title); if (holder) add('p', holder); add('p', number); });
       const home = document.getElementById('home'); if (home) home.appendChild(s);
       const a = document.createElement('a');
       a.href = '#give'; a.textContent = 'Give';
