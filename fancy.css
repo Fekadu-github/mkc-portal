@@ -1,0 +1,24 @@
+/* Visual polish: phone, PC and large screens */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;scroll-behavior:smooth}
+.panel{border-radius:18px;border:1px solid rgba(127,150,200,.22);box-shadow:0 10px 30px rgba(8,15,40,.14);transition:transform .2s,box-shadow .2s,border-color .2s;animation:rise .4s ease-out}
+@media (hover:hover){
+  .panel:hover{border-color:rgba(79,140,255,.55);box-shadow:0 16px 40px rgba(8,15,40,.22)}
+  #dashCharts .panel:hover{transform:translateY(-4px)}
+  .nav-item:hover{transform:translateX(3px)}
+}
+.nav-item{transition:transform .15s,background .15s}
+.nav-item.active{box-shadow:inset 3px 0 0 #22d3ee}
+button{transition:filter .15s,transform .1s}
+button:hover{filter:brightness(1.1)}
+button:active{transform:scale(.97)}
+:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+#dashCharts h3{background:linear-gradient(90deg,#4f8cff,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+#dashCharts div[style*="height:180px"] div[style*="border-radius:6px 6px"]{box-shadow:0 0 14px rgba(34,211,238,.25);animation:grow .6s ease-out;transform-origin:bottom}
+#dashCharts div[style*="conic-gradient"]{width:150px!important;height:150px!important;-webkit-mask:radial-gradient(circle,transparent 46%,#000 47%);mask:radial-gradient(circle,transparent 46%,#000 47%)}
+table tbody tr{transition:background .15s}
+table tbody tr:hover{background:rgba(79,140,255,.08)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:none}}
+@media (max-width:760px){.panel{border-radius:14px}#dashCharts{gap:10px!important}}
+@media (min-width:2400px){body{zoom:1.25}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
