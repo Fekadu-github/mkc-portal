@@ -8,15 +8,20 @@ const sb=()=>supabaseClient;
 const CATS=['Minutes','Policy','Form','Other'];
 async function render(){
   const v=document.getElementById('documentsView');if(!v||!staff())return;
-  const {data,error}=await sb().from('documents').select('*').order('created_at',{ascending:false});
+  const main=role()==='pastor'&&(await sb().rpc('is_main_pastor')).data===true;
+  const dept=role()==='department_user';
+  const choices=office()?[['leaders','Office and pastors only'],['staff','All staff']]:dept?[['department','Department report (to main pastor)']]:main?[['summary','Overall report (pastors, admins, elders)']]:[];
+  const mine=d=>office()?['leaders','staff'].includes(d.audience):dept?d.audience==='department':main&&d.audience==='summary';
+  const LABEL={leaders:'Office and pastors',staff:'All staff',department:'Department report',summary:'Overall report'};
+  const {data,error}=await sb().from('documents').select('*,departments(name)').order('created_at',{ascending:false});
   if(error){v.innerHTML='<div class="empty">Not set up yet: '+esc(error.message)+'</div>';return}
-  v.innerHTML=`${office()?`<div class="panel"><h3>Upload a document</h3><form id="docForm"><div class="form-grid">
+  v.innerHTML=`${choices.length?`<div class="panel"><h3>Upload a document</h3><form id="docForm"><div class="form-grid">
     <label>Title<input name="title" required></label>
-    <label>Category<select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>
-    <label>Who can see it<select name="audience"><option value="leaders">Office and pastors only</option><option value="staff">All staff</option></select></label>
+    <label>Category<select name="category">${(office()?CATS:['Report']).map(c=>`<option>${c}</option>`).join('')}</select></label>
+    <label>Who can see it<select name="audience">${choices.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select></label>
     <label>File (up to 20 MB)<input type="file" name="file" required></label></div>
     <div class="form-actions"><button class="primary">Upload</button></div></form></div>`:''}
-  <div class="panel table-panel"><input id="docQ" placeholder="Search by title or category"><div class="table-wrap"><table><tbody>${data.map(d=>`<tr><td>${esc(d.title)}</td><td>${esc(d.category)}</td><td>${d.audience==='staff'?'All staff':'Leaders'}</td><td>${new Date(d.created_at).toLocaleDateString()}</td><td><button data-open="${d.id}">Open</button>${office()?` <button data-del="${d.id}">Delete</button>`:''}</td></tr>`).join('')||'<tr><td>No documents yet.</td></tr>'}</tbody></table></div></div>`;
+  <div class="panel table-panel"><input id="docQ" placeholder="Search by title or category"><div class="table-wrap"><table><tbody>${data.map(d=>`<tr><td>${esc(d.title)}</td><td>${esc(d.category)}</td><td>${LABEL[d.audience]}${d.audience==='department'?': '+esc(d.departments?.name||''):''}</td><td>${new Date(d.created_at).toLocaleDateString()}</td><td><button data-open="${d.id}">Open</button>${mine(d)?` <button data-del="${d.id}">Delete</button>`:''}</td></tr>`).join('')||'<tr><td>No documents yet.</td></tr>'}</tbody></table></div></div>`;
   document.getElementById('docQ').oninput=e=>{const q=e.target.value.toLowerCase();v.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q))};
   const f=document.getElementById('docForm');
   if(f)f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),file=fd.get('file'),btn=f.querySelector('button');
