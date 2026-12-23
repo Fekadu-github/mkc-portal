@@ -6,20 +6,18 @@ async function draw(box){
   const role=currentUser?.role,dept=role==='department_user';
   const day=n=>new Date(Date.now()+n*864e5).toLocaleDateString('en-CA');
   const [d,deps]=await Promise.all([
-    supabaseClient.from('duties').select('duty_date,service_name,role_name,person_name,person_id').gte('duty_date',day(0)).lte('duty_date',day(span)).order('duty_date'),
+    supabaseClient.from('duties').select('duty_date,service_name,role_name,person_name').gte('duty_date',day(0)).lte('duty_date',day(span)).order('duty_date'),
     supabaseClient.from('departments').select('id,name').order('name')]);
   const rows=d.data||[];
   box.innerHTML=`<h3>Schedule upload</h3><p class="muted">CSV columns: date (2027-01-03), service, role, full name</p>
     ${dept?'':`<select id="suDep">${(deps.data||[]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`}
     <input type="file" id="suFile" accept=".csv">
+    ${BOT?`<div style="max-width:220px"><p><b>Telegram reminders:</b> scan, press Start, share your phone.<br><a href="https://t.me/${BOT}" target="_blank" rel="noopener">t.me/${BOT}</a></p><div id="suQr" style="background:#fff;padding:8px"></div></div>`:''}
     <p><button data-span="7">This week</button> <button data-span="31">This month</button></p>
-    <div class="table-wrap"><table><tbody>${rows.map(x=>`<tr><td>${esc(x.duty_date)}</td><td>${esc(x.service_name)}</td><td>${esc(x.role_name)}</td><td>${esc(x.person_name)}</td><td>${BOT&&x.person_id?`<button data-tg="${x.person_id}">Telegram link</button>`:''}</td></tr>`).join('')||'<tr><td>No duties in this period.</td></tr>'}</tbody></table></div>`;
+    <div class="table-wrap"><table><tbody>${rows.map(x=>`<tr><td>${esc(x.duty_date)}</td><td>${esc(x.service_name)}</td><td>${esc(x.role_name)}</td><td>${esc(x.person_name)}</td></tr>`).join('')||'<tr><td>No duties in this period.</td></tr>'}</tbody></table></div>`;
   box.onclick=async e=>{const t=e.target.dataset;
-    if(t.span){span=+t.span;draw(box)}
-    if(t.tg){await supabaseClient.from('telegram_links').insert({person_id:t.tg});
-      const {data,error}=await supabaseClient.from('telegram_links').select('code').eq('person_id',t.tg).single();
-      if(error){toast(error.message);return}
-      const link=`https://t.me/${BOT}?start=${data.code}`;e.target.outerHTML=`<input readonly value="${link}">`}};
+    if(t.span){span=+t.span;draw(box)}};
+  if(BOT&&window.qrcode){const q=qrcode(0,'M');q.addData('https://t.me/'+BOT);q.make();box.querySelector('#suQr').innerHTML=q.createSvgTag({scalable:true})}
   box.querySelector('#suFile').onchange=async e=>{
     const file=e.target.files[0];if(!file)return;
     const department_id=dept?(await supabaseClient.rpc('current_department_id')).data:box.querySelector('#suDep').value;

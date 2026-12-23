@@ -1,22 +1,41 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 Deno.serve(async (req) => {
   const secret = Deno.env.get('CRON_SECRET');
-  if (!secret || req.headers.get('x-cron-secret') !== secret) return new Response('no', { status: 401 });
+  const hook = req.headers.get('x-telegram-bot-api-secret-token');
+  if (!secret || (hook !== secret && req.headers.get('x-cron-secret') !== secret)) return new Response('no', { status: 401 });
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const api = `https://api.telegram.org/bot${Deno.env.get('TELEGRAM_BOT_TOKEN')}`;
-  const send = async (chat_id: number, text: string) =>
-    (await fetch(`${api}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id, text }) })).ok;
-  // link people who pressed Start
-  const up = await (await fetch(`${api}/getUpdates`)).json();
-  let last = 0;
-  for (const u of up.result ?? []) {
-    last = u.update_id;
-    const code = u.message?.text?.match(/^\/start (\w+)$/)?.[1];
-    if (!code) continue;
-    const { data } = await db.from('telegram_links').update({ chat_id: u.message.chat.id }).eq('code', code).select();
-    if (data?.length) await send(u.message.chat.id, 'You will now receive serving reminders. የአገልግሎት ማስታወሻ ይደርስዎታል።');
+  const send = async (chat_id: number, text: string, reply_markup?: unknown) =>
+    (await fetch(`${api}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id, text, reply_markup }) })).ok;
+  if (hook) { // a message to the bot
+    const m = (await req.json()).message;
+    if (!m || m.chat.type !== 'private') return new Response('ok');
+    if (m.contact) {
+      // only the sender's own number is accepted
+      const tail = m.contact.user_id === m.from.id ? String(m.contact.phone_number).replace(/\D/g, '').slice(-9) : '';
+      const found: string[] = [];
+      for (let i = 0; tail.length === 9; i += 1000) {
+        const { data } = await db.from('people').select('id,phone').not('phone', 'is', null).order('id').range(i, i + 999);
+        for (const p of data ?? []) if (String(p.phone).replace(/\D/g, '').slice(-9) === tail) found.push(p.id);
+        if ((data?.length ?? 0) < 1000) break;
+      }
+      let ok = false;
+      if (found.length === 1) {
+        const { error } = await db.from('telegram_links').upsert({ person_id: found[0], chat_id: m.chat.id }, { onConflict: 'person_id' });
+        ok = !error;
+      }
+      await send(m.chat.id, ok ? 'Connected. You will receive serving reminders. ተገናኝተዋል።' : 'We could not connect this number. Please contact the church office. እባክዎ የቤተ ክርስቲያን ቢሮን ያነጋግሩ።', { remove_keyboard: true });
+    } else if (m.text?.startsWith('/start')) {
+      await send(m.chat.id, 'Tap the button to share your phone number. ስልክ ቁጥርዎን ለማጋራት ይጫኑ።',
+        { keyboard: [[{ text: '📱 Share my phone number', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true });
+    }
+    return new Response('ok');
   }
-  if (last) await fetch(`${api}/getUpdates?offset=${last + 1}`);
+  // hourly run: make sure Telegram knows where to send messages
+  const name = new URL(req.url).pathname.split('/').filter(Boolean).pop();
+  const set = await fetch(`${api}/setWebhook`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/${name}`, secret_token: secret, allowed_updates: ['message'] }) });
+  if (!set.ok) return new Response(await set.text(), { status: 500 });
   const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
   const { data: duties, error } = await db.from('duties').select('*').gte('duty_date', today).in('status', ['assigned', 'confirmed']).order('duty_date').limit(500);
   if (error) return new Response(error.message, { status: 500 });
