@@ -97,6 +97,7 @@
     <button class="nav-item bible-study-admin-hide self-lookup-hide" data-view="reports"><svg class="ic" aria-hidden="true"><use href="#i-rep"/></svg> <span>Reports</span></button>
     <div class="ng-l admin-only">Admin</div>
     <button class="nav-item facilities-nav hidden" data-view="facilities"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg> <span>Facilities &amp; Assets</span></button>
+    <button class="nav-item documents-nav hidden" data-view="documents"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg> <span>Documents</span></button>
     <button class="nav-item pastoral-nav hidden" data-view="pastoral"><svg class="ic" aria-hidden="true"><use href="#i-care"/></svg> <span>Pastoral Care</span></button>
     <button class="nav-item member-nav hidden" data-view="mine"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> <span>My Portal</span></button>
     <button class="nav-item checkin-nav hidden" data-view="checkin"><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg> <span>Check-in</span></button>
@@ -177,6 +178,7 @@
 <section id="servingView" class="view hidden"></section>
 <section id="insightsView" class="view hidden"></section>
 <section id="facilitiesView" class="view hidden"></section>
+<section id="documentsView" class="view hidden"></section>
 <section id="pastoralView" class="view hidden"></section>
 <section id="mineView" class="view hidden"></section>
 <section id="checkinView" class="view hidden"></section>
@@ -227,7 +229,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="supabase-config.js"></script>
 <script src="ethiopian-calendar.js"></script>
-<script src="portal.js?v=20261230"></script><script src="finance.js?v=20261220"></script><script src="comms.js?v=20261221"></script><script src="serving.js?v=20261222"></script><script src="insights.js?v=20261223"></script><script src="vendor/qrcode.js"></script><script src="vendor/jsQR.js"></script><script src="facilities.js?v=20261230"></script><script src="pastoral.js?v=20261224"></script><script src="member.js?v=20261225"></script><script src="checkin.js?v=20261225"></script><script src="children.js?v=20261225"></script>
+<script src="portal.js?v=20261231"></script><script src="finance.js?v=20261220"></script><script src="comms.js?v=20261221"></script><script src="serving.js?v=20261222"></script><script src="insights.js?v=20261223"></script><script src="vendor/qrcode.js"></script><script src="vendor/jsQR.js"></script><script src="facilities.js?v=20261230"></script><script src="documents.js?v=20261231"></script><script src="pastoral.js?v=20261224"></script><script src="member.js?v=20261225"></script><script src="checkin.js?v=20261225"></script><script src="children.js?v=20261225"></script>
 <nav class="btm" aria-label="Quick menu">
   <button type="button" class="text-btn" data-view="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-dash"/></svg>Home</button>
   <button type="button" class="text-btn" data-view="members"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>People</button>
