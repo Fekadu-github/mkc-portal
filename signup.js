@@ -8,10 +8,17 @@ if(link){
   link.parentElement.after(box);
   const label=box.querySelector('label'),name=box.querySelector('input'),btn=box.querySelector('button');
   btn.onclick=async()=>{
-    if(label.classList.contains('hidden')){label.classList.remove('hidden');err.textContent='Enter your email, a password (8 or more characters) and your full name, then press Create account.';name.focus();return}
+    if(label.classList.contains('hidden')){label.classList.remove('hidden');err.textContent='Enter your email or phone number, a password (8 or more characters) and your full name, then press Create account.';name.focus();return}
     const email=document.getElementById('username').value.trim(),password=document.getElementById('password').value,full_name=name.value.trim();
-    if(!email.includes('@')||password.length<8||!full_name){err.textContent='Enter your full name, email and a password of at least 8 characters.';return}
+    if(!email||password.length<8||!full_name){err.textContent='Enter your full name, email or phone number, and a password of at least 8 characters.';return}
     btn.disabled=true;
+    if(!email.includes('@')){
+      const {error}=await supabaseClient.functions.invoke('phone-login',{body:{action:'signup',phone:email,password,full_name}});
+      btn.disabled=false;
+      const body=await error?.context?.json?.().catch(()=>null);
+      err.textContent=error?(body?.error||'Could not create the account. Check the phone number.'):'Request received. Wait for the church office to approve your account.';
+      return;
+    }
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name},emailRedirectTo:location.href.split('#')[0]}});
     btn.disabled=false;
     if(error){err.textContent=error.message;return}
