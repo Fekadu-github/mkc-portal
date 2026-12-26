@@ -303,7 +303,7 @@ window.setupFinanceAccess=function(){
   document.querySelectorAll('.finance-nav').forEach(x=>x.classList.toggle('hidden',!hasFinance()));
   bind();
   if(['treasurer','elder'].includes(role())){
-    document.querySelectorAll('.nav-item').forEach(n=>{if(n.dataset.view!=='finance')n.classList.add('hidden')});
+    document.querySelectorAll('.nav-item').forEach(n=>{if(n.dataset.view!=='finance'&&!n.classList.contains('give-nav'))n.classList.add('hidden')});
     ['quickAdd','addPerson'].forEach(id=>$(id)?.classList.add('hidden'));
     showView('finance');
   }

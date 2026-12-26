@@ -37,17 +37,40 @@ window.renderMine=async function(){
   if(!M.loaded&&!M.error){root.innerHTML='<div class="panel"><p>Loading…</p></div>';await load()}
   render();
 };
-const TABS=[['home','Home'],['profile','My Profile'],['giving','My Giving'],['events','Events'],['card','My Card']];
+const TABS=[['home','Home'],['profile','My Profile'],['giving','My Giving'],['give','🎁 Give'],['serving','My Serving'],['telegram','Reminders'],['events','Events'],['card','My Card']];
 function render(){
   const root=$('mineView');if(!root)return;
   const p=M.data?.person;
   const head=`<div class="section-toolbar"><div><span class="eyebrow">MY PORTAL</span><h1>${p?`Welcome, ${esc(p.first_name)}`:'My Portal'}</h1><p>Your own record at MKC Amanuel Church. Only you can see this.</p></div></div>`;
   if(M.error){$('mineView').innerHTML=head+`<div class="panel fin-error"><p>${esc(M.error)}</p><button class="secondary" data-mp="retry">Try again</button></div>`;return}
   const nav=`<div class="fin-tabs">${TABS.map(t=>`<button class="fin-tab${M.tab===t[0]?' active':''}" data-mp-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
-  root.innerHTML=head+nav+({home:viewHome,profile:viewProfile,giving:viewGiving,events:viewEvents,card:viewCard}[M.tab])();
+  root.innerHTML=head+nav+({home:viewHome,profile:viewProfile,giving:viewGiving,events:viewEvents,card:viewCard,serving:viewWait,telegram:viewWait}[M.tab])();
   if(M.tab==='card')drawCard();
+  if(M.tab==='serving'||M.tab==='telegram')loadServing(M.tab);
   if(M.tab==='giving'&&M.year&&(!M.giving||M.giving.year!==M.year))loadGiving();
   if(M.tab==='profile')bindProfileForms();
+}
+
+/* ---------- Serving and Telegram reminders ---------- */
+function viewWait(){return '<div class="panel iv-panel" id="mpServe">Loading…</div>'}
+async function loadServing(tab){
+  const {data,error}=await supabaseClient.rpc('my_serving');
+  const el=$('mpServe');if(!el||M.tab!==tab)return;
+  if(error){el.textContent=error.message;return}
+  if(!data.linked){el.textContent='Your account is not linked to a member record yet. Please contact the church office.';return}
+  if(tab==='telegram'){
+    const bot=CFG.telegramBot,url='https://t.me/'+bot;
+    el.innerHTML=`<h3>Telegram reminders</h3><p><b>${data.telegram?'✅ Connected':'Not connected yet'}</b></p>${data.telegram?'':`<p>Open the bot, press Start, then share your phone number. Use the number the church has for you.</p><p><a class="primary" href="${esc(url)}" target="_blank" rel="noopener">Connect Telegram</a></p><div style="max-width:220px">${mkcQr(url,6)}</div>`}`;
+    return;
+  }
+  el.innerHTML='<h3>My upcoming serving</h3>'+(data.duties.map(d=>`<div style="border-top:1px solid #8885;padding:10px 0"><b>${esc(d.duty_date)}</b> <span class="muted">(${esc(ec(d.duty_date))})</span><br>${esc(d.service_name)} · ${esc(d.role_name)} · ${esc(cap(d.status))}
+    ${['assigned','confirmed'].includes(d.status)?`<br>${d.status==='assigned'?`<button class="secondary" data-duty="${esc(d.id)}" data-yes="1">Confirm</button> `:''}<button class="text-btn" data-duty="${esc(d.id)}">I can't make it</button>`:''}</div>`).join('')||'<p class="muted">No upcoming duties.</p>');
+  el.onclick=async e=>{
+    const b=e.target.closest('[data-duty]');if(!b)return;
+    if(!b.dataset.yes&&!confirm('Tell your leader you cannot serve on this date?'))return;
+    const {error}=await supabaseClient.rpc('my_duty_answer',{p_id:b.dataset.duty,p_yes:!!b.dataset.yes});
+    if(error)toast(error.message);else loadServing('serving');
+  };
 }
 
 /* ---------- Home ---------- */
@@ -136,7 +159,7 @@ window.setupMemberAccess=function(){
   document.querySelectorAll('.member-nav').forEach(x=>x.classList.toggle('hidden',!isMember()));
   bind();
   if(isMember()){
-    document.querySelectorAll('.nav-item').forEach(n=>{if(n.dataset.view!=='mine')n.classList.add('hidden')});
+    document.querySelectorAll('.nav-item').forEach(n=>{if(n.dataset.view!=='mine'&&!n.classList.contains('give-nav'))n.classList.add('hidden')});
     ['quickAdd','addPerson','globalSearch','topSearch'].forEach(id=>$(id)?.classList.add('hidden'));
     showView('mine');
   }

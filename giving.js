@@ -6,7 +6,7 @@ const ACCOUNTS=['Bank account: (add here)','telebirr: (add here)'];
 const nav=document.querySelector('.nav-item[data-view="mine"]');
 if(!nav)return;
 const btn=document.createElement('button');
-btn.type='button';btn.className='nav-item';btn.textContent='🎁 Give';
+btn.type='button';btn.className='nav-item give-nav';btn.textContent='🎁 Give';
 nav.after(btn);
 const dlg=document.createElement('dialog');
 dlg.style.cssText='width:min(94vw,520px);border:0;border-radius:14px;padding:18px';
@@ -66,4 +66,6 @@ dlg.addEventListener('click',async e=>{
   const {data,error}=await supabaseClient.rpc('decide_gift',{p_id:id,p_ok:!!ok,p_reason:reason});
   draw(error?error.message:ok?'Recorded. Receipt '+data:'Rejected.');
 });
+// The Give tab in My Portal opens the same window as the menu button.
+document.addEventListener('click',e=>{if(e.target.closest('[data-mp-tab="give"]')){e.stopImmediatePropagation();btn.click()}},true);
 })();
