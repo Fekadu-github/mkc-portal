@@ -57,13 +57,26 @@ function buttons(){
 }
 function approve(p){
   const taken=new Set(profiles.map(x=>String(x.person_id)));
+  const roles=[['member','Member'],['department_user','Department leader'],['secretary','Secretary'],['pastor','Pastor'],['treasurer','Treasurer'],['elder','Elder']];
   openModal('Approve account',`<form id="apForm"><p><b>${esc(p.full_name)}</b></p>
-    <label>Link to member record<select name="person" required><option value="">Choose…</option>${people.filter(x=>!taken.has(String(x.id))).map(x=>`<option value="${x.id}">${esc(x.first)} ${esc(x.last)} — ${esc(x.member_no)}</option>`).join('')}</select></label>
-    <div class="form-actions"><button type="submit" class="primary">Approve as member</button></div></form>`);
-  document.getElementById('apForm').onsubmit=async e=>{e.preventDefault();
-    const {error}=await supabaseClient.from('profiles').update({active:true,role:'member',person_id:e.target.person.value,department_id:null}).eq('id',p.id);
+    <label>Role<select name="role" required><option value="">Choose…</option>${roles.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select></label>
+    <label class="hidden" id="apDept">Department<select name="dept"><option value="">Choose…</option>${departments.filter(d=>d.active!==false).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></label>
+    <label>Link to their record in People<select name="person"><option value="">None</option>${people.filter(x=>!taken.has(String(x.id))).map(x=>`<option value="${x.id}">${esc(x.first)} ${esc(x.last)} — ${esc(x.member_no)}</option>`).join('')}</select><small>Required for members. For others it allows phone sign-in.</small></label>
+    <div class="form-actions"><button type="submit" class="primary">Approve</button></div></form>`);
+  const form=document.getElementById('apForm'),f=form.elements;
+  f.role.onchange=()=>{
+    const dept=f.role.value==='department_user';
+    document.getElementById('apDept').classList.toggle('hidden',!dept);
+    f.dept.required=dept;f.person.required=f.role.value==='member';
+  };
+  form.onsubmit=async e=>{e.preventDefault();
+    const role=f.role.value,label=f.role.selectedOptions[0].textContent;
+    if(!['member','department_user'].includes(role)&&!confirm(`Give ${p.full_name} ${label} access to church records?`))return;
+    const change={active:true,role,person_id:f.person.value||null,department_id:role==='department_user'?f.dept.value:null};
+    const {error}=await supabaseClient.from('profiles').update(change).eq('id',p.id);
     if(error){toast(error.message);return}
-    Object.assign(p,{active:true,role:'member',person_id:e.target.person.value});closeModal();renderUsers();toast('Account approved.')};
+    Object.assign(p,change,{department_name:departments.find(d=>String(d.id)===String(change.department_id))?.name||''});
+    closeModal();renderUsers();toast('Account approved.')};
 }
 new MutationObserver(buttons).observe(table,{childList:true});
 })();
