@@ -37,16 +37,18 @@ window.renderMine=async function(){
   if(!M.loaded&&!M.error){root.innerHTML='<div class="panel"><p>Loading…</p></div>';await load()}
   render();
 };
-const TABS=[['home','Home'],['profile','My Profile'],['giving','My Giving'],['give','🎁 Give'],['serving','My Serving'],['telegram','Reminders'],['events','Events'],['card','My Card']];
+const TABS=[['home','Home'],['profile','My Profile'],['giving','My Giving'],['give','🎁 Give'],['serving','My Serving'],['telegram','Reminders'],['group','My Bible Study Group'],['prayer','Prayer'],['events','Events'],['card','My Card']];
 function render(){
   const root=$('mineView');if(!root)return;
   const p=M.data?.person;
   const head=`<div class="section-toolbar"><div><span class="eyebrow">MY PORTAL</span><h1>${p?`Welcome, ${esc(p.first_name)}`:'My Portal'}</h1><p>Your own record at MKC Amanuel Church. Only you can see this.</p></div></div>`;
   if(M.error){$('mineView').innerHTML=head+`<div class="panel fin-error"><p>${esc(M.error)}</p><button class="secondary" data-mp="retry">Try again</button></div>`;return}
   const nav=`<div class="fin-tabs">${TABS.map(t=>`<button class="fin-tab${M.tab===t[0]?' active':''}" data-mp-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
-  root.innerHTML=head+nav+({home:viewHome,profile:viewProfile,giving:viewGiving,events:viewEvents,card:viewCard,serving:viewWait,telegram:viewWait}[M.tab])();
+  root.innerHTML=head+nav+({home:viewHome,profile:viewProfile,giving:viewGiving,events:viewEvents,card:viewCard,serving:viewWait,telegram:viewWait,group:viewWait,prayer:viewWait}[M.tab])();
   if(M.tab==='card')drawCard();
   if(M.tab==='serving'||M.tab==='telegram')loadServing(M.tab);
+  if(M.tab==='group')loadGroup();
+  if(M.tab==='prayer')loadPrayer();
   if(M.tab==='giving'&&M.year&&(!M.giving||M.giving.year!==M.year))loadGiving();
   if(M.tab==='profile')bindProfileForms();
 }
@@ -70,6 +72,30 @@ async function loadServing(tab){
     if(!b.dataset.yes&&!confirm('Tell your leader you cannot serve on this date?'))return;
     const {error}=await supabaseClient.rpc('my_duty_answer',{p_id:b.dataset.duty,p_yes:!!b.dataset.yes});
     if(error)toast(error.message);else loadServing('serving');
+  };
+}
+
+/* ---------- Small group and prayer ---------- */
+async function loadGroup(){
+  const {data,error}=await supabaseClient.rpc('my_group');
+  const el=$('mpServe');if(!el||M.tab!=='group')return;
+  if(error){el.textContent=error.message;return}
+  el.innerHTML=data.groups.map(g=>`<h3>${esc(g.name)}</h3><p>Leader: ${esc(g.leader_name||'—')}<br>Meets: ${esc([g.meeting_day,g.meeting_time,g.location].filter(Boolean).join(' · ')||'—')}</p>
+    <h4>My attendance</h4>${g.attendance.map(a=>`<div>${esc(a.session_date)} · ${a.present?'✅ Present':'Absent'}</div>`).join('')||'<p class="muted">No records yet.</p>'}`).join('')
+    ||`<p class="muted">${data.linked?'You are not in a Bible study group yet. Contact the church office to join one.':'Your account is not linked to a member record yet.'}</p>`;
+}
+async function loadPrayer(msg){
+  const {data,error}=await supabaseClient.rpc('my_prayers');
+  const el=$('mpServe');if(!el||M.tab!=='prayer')return;
+  if(error){el.textContent=error.message;return}
+  el.innerHTML=`<h3>Prayer request / የጸሎት ርዕስ</h3><p class="muted">Seen by the Pastor, Secretary and Super Admin.</p>
+    <form><textarea name="t" rows="4" minlength="5" maxlength="2000" required style="width:100%"></textarea><button class="primary">Send</button></form>
+    <p role="status">${esc(msg||'')}</p>${data.map(p=>`<div style="border-top:1px solid #8885;padding:8px 0">${esc(p.request)}<br><span class="muted">${esc(p.created_at.slice(0,10))} · ${esc(cap(p.status))}</span>${p.answered_note?`<br>${esc(p.answered_note)}`:''}</div>`).join('')}`;
+  el.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+    const {error}=await supabaseClient.rpc('send_prayer',{p_text:e.target.elements.t.value});
+    if(error){b.disabled=false;el.querySelector('[role=status]').textContent=error.message}
+    else loadPrayer('Your request was sent.');
   };
 }
 
