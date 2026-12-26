@@ -10,7 +10,7 @@ if(link){
   btn.onclick=async()=>{
     if(label.classList.contains('hidden')){label.classList.remove('hidden');err.textContent='Enter your email, a password (8 or more characters) and your full name, then press Create account.';name.focus();return}
     const email=document.getElementById('username').value.trim(),password=document.getElementById('password').value,full_name=name.value.trim();
-    if(!email||password.length<8||!full_name){err.textContent='Enter your full name, email and a password of at least 8 characters.';return}
+    if(!email.includes('@')||password.length<8||!full_name){err.textContent='Enter your full name, email and a password of at least 8 characters.';return}
     btn.disabled=true;
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name},emailRedirectTo:location.href.split('#')[0]}});
     btn.disabled=false;

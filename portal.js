@@ -150,7 +150,7 @@ async function loadCloudData(){
 const PORTAL_URL=window.location.origin+window.location.pathname;
 function showLoginScreen(message=''){$('resetScreen')?.classList.add('hidden');$('app')?.classList.add('hidden');$('loginScreen')?.classList.remove('hidden');if(message)$('loginError').textContent=message;}
 function showResetScreen(){$('loginScreen')?.classList.add('hidden');$('app')?.classList.add('hidden');$('resetScreen')?.classList.remove('hidden');if($('resetError'))$('resetError').textContent='';}
-async function sendPasswordReset(){if(!ensureConfigured())return;const email=$('username').value.trim();if(!email){$('loginError').textContent='Enter your email address first.';return;}$('loginError').textContent='Sending password reset email…';const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:PORTAL_URL});$('loginError').textContent=error?error.message:'Password reset email sent. Check your Gmail inbox and click the reset link.';}
+async function sendPasswordReset(){if(!ensureConfigured())return;const email=$('username').value.trim();if(!email.includes('@')){$('loginError').textContent='Enter your email address first.';return;}$('loginError').textContent='Sending password reset email…';const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:PORTAL_URL});$('loginError').textContent=error?error.message:'Password reset email sent. Check your Gmail inbox and click the reset link.';}
 async function updatePassword(){const p=$('newPassword').value,c=$('confirmPassword').value;if(p.length<8){$('resetError').textContent='Password must be at least 8 characters.';return;}if(p!==c){$('resetError').textContent='Passwords do not match.';return;}$('resetError').textContent='Updating password…';const {error}=await supabaseClient.auth.updateUser({password:p});if(error){$('resetError').textContent=error.message;return;}await supabaseClient.auth.signOut();history.replaceState({},document.title,PORTAL_URL);showLoginScreen('Password updated successfully. Please sign in with your new password.');}
 function setupPasswordRecovery(){
   $('forgotPassword')?.addEventListener('click',async e=>{e.preventDefault();await sendPasswordReset();});
@@ -159,8 +159,13 @@ function setupPasswordRecovery(){
   supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showResetScreen();return;}if(event==='SIGNED_OUT'){currentAuth=null;currentUser=null;if(!$('resetScreen')?.classList.contains('hidden'))return;showLoginScreen();}});
   const hash=new URLSearchParams(window.location.hash.replace(/^#/,''));const query=new URLSearchParams(window.location.search);if(hash.get('type')==='recovery'||query.get('type')==='recovery')showResetScreen();
 }
+async function phoneSignIn(phone,password){
+  const {data,error}=await supabaseClient.functions.invoke('phone-login',{body:{phone,password}});
+  if(error){const body=await error.context?.json?.().catch(()=>null);return {error:new Error(body?.error||'Phone sign-in failed. Try your email.')}}
+  return supabaseClient.auth.setSession(data);
+}
 async function login(){
-  $('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!ensureConfigured())return;$('loginError').textContent='Signing in…';try{const email=$('username').value.trim(),password=$('password').value;const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;currentAuth=data;await finishLogin();}catch(err){console.error('Login error:',err);$('loginError').textContent=err.message||String(err);}});
+  $('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!ensureConfigured())return;$('loginError').textContent='Signing in…';try{const email=$('username').value.trim(),password=$('password').value;const {data,error}=email.includes('@')?await supabaseClient.auth.signInWithPassword({email,password}):await phoneSignIn(email,password);if(error)throw error;currentAuth=data;await finishLogin();}catch(err){console.error('Login error:',err);$('loginError').textContent=err.message||String(err);}});
   const {data}=await supabaseClient.auth.getSession();
   if(data.session && !window.location.hash.includes('type=recovery') && !new URLSearchParams(window.location.search).has('type')){currentAuth={user:data.session.user,session:data.session};try{await finishLogin();}catch(e){console.error('Session restore error:',e);await supabaseClient.auth.signOut();$('loginError').textContent=e.message||String(e);}}
 }
