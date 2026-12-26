@@ -5,5 +5,5 @@ window.MKC_SUPABASE_CONFIG = {
   url: 'https://zwpabjotbviwwmayoofu.supabase.co',
 anonKey: 'sb_publishable_DWXvG3KTjUi94aMnPNEXRQ_z6N02iG_',
   demoMode: false,
-  telegramBot: ''   // your bot username, without @
+    telegramBot: 'mkc_reminders_bot'   // your bot username, without @
 };
