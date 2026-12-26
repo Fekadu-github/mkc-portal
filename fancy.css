@@ -20,7 +20,6 @@ table tbody tr:hover{background:rgba(79,140,255,.08)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes grow{from{transform:scaleY(0)}to{transform:none}}
 @media (max-width:760px){.panel{border-radius:14px}#dashCharts{gap:10px!important}}
-@media (min-width:2400px){body{zoom:1.25}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Glass, depth and editorial type */

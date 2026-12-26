@@ -1,6 +1,6 @@
 /* Upload a department schedule (CSV), week/month list and Telegram links */
 (function(){
-const BOT='';  /* put your bot username here, without @ */
+const BOT=window.MKC_SUPABASE_CONFIG?.telegramBot||'';  /* set in supabase-config.js */
 let span=7;
 async function draw(box){
   const role=currentUser?.role,dept=role==='department_user';

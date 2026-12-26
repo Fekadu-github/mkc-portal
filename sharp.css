@@ -1,0 +1,16 @@
+/* Times New Roman everywhere, crisp text, 4K scaling. Load last. */
+@import url('https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Noto+Serif+Ethiopic:wght@400;600;700;800&display=swap');
+body,body.am,button,input,select,textarea,h1,h2,h3,h4,h5,h6,.brand strong,.footer-brand h3,.side-brand b,.stat-card strong,.report-card strong,.verse,blockquote{
+  font-family:"Times New Roman",Tinos,Times,"Noto Serif Ethiopic",serif!important}
+h1,h2,h3{letter-spacing:0!important}
+body{font-size:17px}
+/* blur and 3D tilt soften text */
+.panel,.stat-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.tilt{transform:none!important}
+@media (min-width:2400px){body{zoom:1.25}}
+@media (min-width:3400px){body{zoom:1.6}}
+body.cine .hero-copy h1{font-size:clamp(2.2rem,5.5vw,5.2rem)!important;line-height:1.08}
+.desktop-nav{gap:14px!important}.desktop-nav a{white-space:nowrap}
+.brand strong{font-size:15px;line-height:1.25}
+@media (max-width:1280px){.desktop-nav{display:none!important}.menu-btn{display:block!important}.mobile-nav.open{display:flex!important;flex-direction:column}}
+html,body{overflow-x:clip}

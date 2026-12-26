@@ -3,13 +3,13 @@
 // - Pages and scripts are fetched from the network first, so a new version reaches people at once; the saved copy is used only when offline.
 // - Supabase (the database, sign-in, files) is NEVER saved or answered by this worker: data is always live and sign-in tokens are never stored here.
 // Change VERSION on every deploy that changes files in PRECACHE, so old copies are removed.
-const VERSION = 'mkc-v36';
+const VERSION = 'mkc-v41';
 const SHELL = VERSION + '-shell';
 const RUNTIME = VERSION + '-runtime';
 const PRECACHE = [
   './', 'index.html', 'about.html', 'leadership.html', 'services.html', 'portal.html', 'offline.html',
   'styles.css', 'mg-public.css', 'mg-theme.css', 'portal.css',
-  'script.js', 'public-content.js', 'portal.js', 'finance.js', 'comms.js', 'serving.js', 'insights.js', 'pastoral.js', 'member.js', 'checkin.js', 'children.js', 'vendor/qrcode.js', 'vendor/jsQR.js', 'mg-ui.js', 'ethiopian-calendar.js', 'supabase-config.js', 'pwa.js',
+  'script.js', 'public-content.js', 'portal.js', 'finance.js', 'comms.js', 'serving.js', 'insights.js', 'pastoral.js', 'member.js', 'checkin.js', 'children.js', 'vendor/qrcode.js', 'vendor/jsQR.js', 'mg-ui.js', 'ethiopian-calendar.js', 'supabase-config.js', 'pwa.js', 'sharp.css', 'signup.js', 'fancy.css', 'fancy.js', 'i18n.js', 'facilities.js', 'documents.js', 'dashboard-charts.js', 'serving-upload.js',
   'manifest.webmanifest', 'assets/favicon.png', 'assets/church-logo.png',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/maskable-512.png', 'assets/icons/apple-touch-icon.png'
 ];
