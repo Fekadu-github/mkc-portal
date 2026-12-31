@@ -43,3 +43,16 @@
 .content-tab{font-size:15px;padding:9px 16px;border:1px solid var(--ln);border-radius:99px;background:var(--pn)}
 .content-tab.active,.content-tab:hover{border-color:var(--bl)}
 .content-tab.active{background:var(--grad);color:#fff}
+
+/* households */
+#familySearch{width:100%;max-width:420px;margin:0 0 14px;padding:11px 14px}
+.family-grid{align-items:start}
+.family-card h3{margin:6px 0 10px}
+.family-card ul{list-style:none;margin:0;padding:0}
+.family-card li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--ln)}
+.family-card li small{color:var(--mu);white-space:nowrap}
+.family-pick{max-height:260px;overflow:auto;margin:8px 0 14px}
+.family-pick .member-check-row{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.family-pick .member-check-row.hidden{display:none}
+.family-pick input{width:auto;margin:0}
+.family-card .text-btn{margin-top:10px}
