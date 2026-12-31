@@ -6,7 +6,7 @@ const supabaseClient=window.supabase?.createClient?.(CFG.url||'',CFG.anonKey||''
 const DEPTS=[
  ['Administration','⚙','Church administration'],['Youth','◉','Youth ministry'],['Children','●','Children services'],['Women','◌','Women ministry'],['Men','◌','Men ministry'],['Teaching & Training','▣','Teaching and training'],['Evangelism & Shepherding','♡','Evangelism and pastoral care'],['Worship & Choir','♪','Worship ministry'],['Sunday School','✦','Sunday school'],['Prayer','✚','Prayer ministry']
 ];
-let people=[],families=[],followups=[],events=[],attendance=[],profiles=[],departments=[],departmentDeletionRequests=[],memberDeletionRequests=[],eventDeletionRequests=[],dailyUpdates=[],sermons=[],siteSettings={},leaders=[],serviceSchedule=[],peopleAuditLogs=[];let currentUser=null,currentAuth=null,lastFocusedElement=null;
+let familyLinks=[],people=[],families=[],followups=[],events=[],attendance=[],profiles=[],departments=[],departmentDeletionRequests=[],memberDeletionRequests=[],eventDeletionRequests=[],dailyUpdates=[],sermons=[],siteSettings={},leaders=[],serviceSchedule=[],peopleAuditLogs=[];let currentUser=null,currentAuth=null,lastFocusedElement=null;
 let departmentSubgroups=[],personSubgroups=[],smallGroups=[],smallGroupMembers=[],smallGroupSessions=[],smallGroupRecords=[];
 const $=id=>document.getElementById(id);
 const roleLabel=r=>({super_admin:'Super Admin',secretary:'Secretary',pastor:'Pastor / Leadership',department_user:'Department User',viewer:'Viewer',treasurer:'Treasurer (Finance)',elder:'Elder (Finance approver)',member:'Member'}[r]||r);
@@ -55,6 +55,7 @@ async function loadCloudData(){
     ['departments', supabaseClient.from('departments').select('*').order('name')],
     ['people_directory', supabaseClient.from('people_directory').select('*').order('created_at',{ascending:false})],
     ['families', supabaseClient.from('families').select('*').order('family_name')],
+    ['family_members', supabaseClient.from('family_members').select('*')],
     ['attendance', supabaseClient.from('attendance').select('*').order('attendance_date',{ascending:false})],
     ['events', supabaseClient.from('events').select('*').order('event_date')],
     ['follow_up_cases', supabaseClient.from('follow_up_cases').select('*').order('created_at',{ascending:false})],
@@ -102,7 +103,7 @@ async function loadCloudData(){
   const assignmentsByPerson=new Map();
   for(const a of data.person_departments||[]){const key=String(a.person_id);assignmentsByPerson.set(key,[...(assignmentsByPerson.get(key)||[]),a.department_id]);}
   people=(data.people_directory||[]).map(p=>{const ids=[...new Set([p.department_id,...(assignmentsByPerson.get(String(p.id))||[])].filter(Boolean))],names=ids.map(id=>deptById.get(String(id))?.name).filter(Boolean);return normalizePerson({...p,department_name:names.join(', ')||deptNameOf(p),family_name:p.family_name||familyById.get(String(p.family_id))||'',department_ids:ids});});
-  families=data.families||[];
+  families=data.families||[];familyLinks=data.family_members||[];
   attendance=data.attendance||[];
   events=(data.events||[]).map(e=>({...e,department_name:deptNameOf(e)}));
   profiles=(data.profiles||[]).map(p=>({...p,department_name:deptNameOf(p)}));
@@ -240,7 +241,7 @@ function setupUser(){
 }
 
 function showView(view){document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$(view+'View').classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===view));const labels={dashboard:'Dashboard',members:'People & Members',families:'Families',departments:'Departments',attendance:'Attendance',smallGroups:'Bible Study',events:'Events',followup:'Follow-up',reports:'Reports',content:'Website Content',users:'Users & Permissions',finance:'Finance',comms:'Communication',serving:'Serving Schedule',insights:'Insights',pastoral:'Pastoral Care',documents:'Documents',facilities:'Facilities & Assets',mine:'My Portal',checkin:'Check-in',children:'Children’s Check-in'};$('pageTitle').textContent=labels[view]||'Dashboard';if(view==='members')renderMembers();if(view==='families')renderFamilies();if(view==='departments')renderDepartments();if(view==='attendance')renderAttendance();if(view==='smallGroups')renderSmallGroups();if(view==='events')renderEvents();if(view==='followup')renderFollowup();if(view==='reports')renderReports();if(view==='users')renderUsers();if(view==='content')renderContentView();if(view==='finance'&&window.renderFinance)window.renderFinance();if(view==='comms'&&window.renderComms)window.renderComms();if(view==='serving'&&window.renderServing)window.renderServing();if(view==='insights'&&window.renderInsights)window.renderInsights();if(view==='facilities'&&window.renderFacilities)window.renderFacilities();if(view==='documents'&&window.renderDocuments)window.renderDocuments();if(view==='pastoral'&&window.renderPastoral)window.renderPastoral();if(view==='mine'&&window.renderMine)window.renderMine();if(view==='checkin'&&window.renderCheckin)window.renderCheckin();if(view==='children'&&window.renderChildren)window.renderChildren()}
-function renderDashboard(){if(window.renderDashCharts)window.renderDashCharts();const visible=people.filter(allowed);$('statPeople').textContent=visible.length;$('statFamilies').textContent=new Set(visible.map(p=>p.family_id).filter(Boolean)).size;$('statDepartments').textContent=departments.filter(d=>d.active).length;$('statFollowup').textContent=followups.filter(f=>f.people&&allowed(f.people)).length;const groups=['Children','Youth','Adult','Senior'],counts=groups.map(g=>visible.filter(p=>ageGroup(ageOf(p.dob))===g).length),max=Math.max(...counts,1);$('ageBars').innerHTML=groups.map((g,i)=>`<div class="bar-row"><span>${g}</span><div class="bar"><i style="width:${counts[i]/max*100}%"></i></div><b>${counts[i]}</b></div>`).join('');$('deptSnapshot').innerHTML=departments.filter(d=>d.active).slice(0,6).map(d=>`<div class="dept-line"><span>◉ ${esc(d.name)}</span><b>${visible.filter(p=>(p.department_ids||[p.department_id]).map(String).includes(String(d.id))).length}</b></div>`).join('');$('recentPeople').innerHTML=visible.slice(0,5).map(p=>personRow(p)).join('')||'<div class="empty">No people records yet.</div>'}
+function renderDashboard(){if(window.renderDashCharts)window.renderDashCharts();const visible=people.filter(allowed);$('statPeople').textContent=visible.length;$('statFamilies').textContent=isAdmin()?families.length:new Set(visible.map(p=>p.family_id).filter(Boolean)).size;$('statDepartments').textContent=departments.filter(d=>d.active).length;$('statFollowup').textContent=followups.filter(f=>f.people&&allowed(f.people)).length;const groups=['Children','Youth','Adult','Senior'],counts=groups.map(g=>visible.filter(p=>ageGroup(ageOf(p.dob))===g).length),max=Math.max(...counts,1);$('ageBars').innerHTML=groups.map((g,i)=>`<div class="bar-row"><span>${g}</span><div class="bar"><i style="width:${counts[i]/max*100}%"></i></div><b>${counts[i]}</b></div>`).join('');$('deptSnapshot').innerHTML=departments.filter(d=>d.active).slice(0,6).map(d=>`<div class="dept-line"><span>◉ ${esc(d.name)}</span><b>${visible.filter(p=>(p.department_ids||[p.department_id]).map(String).includes(String(d.id))).length}</b></div>`).join('');$('recentPeople').innerHTML=visible.slice(0,5).map(p=>personRow(p)).join('')||'<div class="empty">No people records yet.</div>'}
 function personRow(p){return `<div class="dept-line"><span class="person-cell"><i class="person-avatar">${esc(initials(p))}</i><span><b>${esc(p.first)} ${esc(p.last)}</b><small>${esc(p.member_no||p.id)} • ${esc(p.family||'No family')}</small></span></span><span class="badge">${ageGroup(ageOf(p.dob))}</span></div>`}
 let currentMemberList=[];const memberSelected=new Set();
 function sortPeopleList(list,sf){const arr=[...list];const byName=(a,b)=>`${a.first} ${a.last}`.localeCompare(`${b.first} ${b.last}`);const byAge=(a,b)=>(ageOf(a.dob)===''?-1:ageOf(a.dob))-(ageOf(b.dob)===''?-1:ageOf(b.dob));const byDept=(a,b)=>String(a.dept||'').localeCompare(String(b.dept||''));switch(sf){case 'name_desc':return arr.sort((a,b)=>byName(b,a));case 'age_asc':return arr.sort(byAge);case 'age_desc':return arr.sort((a,b)=>byAge(b,a));case 'dept_asc':return arr.sort(byDept);case 'dept_desc':return arr.sort((a,b)=>byDept(b,a));default:return arr.sort(byName)}}
@@ -452,44 +453,61 @@ async function deletePerson(personId){if(!hasMemberDeletionOverride())return;if(
 async function reviewMemberDeletion(requestId,decision){if(currentUser?.role!=='super_admin')return;const rejectionReason=decision==='rejected'?prompt('Give the reason for rejecting this deletion request:'):'';if(decision==='rejected'&&!rejectionReason?.trim()){toast('A rejection reason is required.');return;}if(decision==='approved'&&!confirm('Approve this request? The member record will be permanently deleted.'))return;try{const {error}=await supabaseClient.rpc('review_member_deletion',{request_id:requestId,decision,rejection_reason:rejectionReason?.trim()||null});if(error)throw error;await loadCloudData();renderAll();showView('members');toast(decision==='approved'?'Member record permanently deleted.':'Member deletion request rejected.');}catch(err){toast(err.message)}}
 function viewPerson(id){const p=people.find(x=>x.id===id);if(!p||!allowed(p))return;const sg=smallGroups.find(g=>String(g.id)===String(p.small_group_id));const subgroupNames=(p.subgroup_ids||[]).map(sid=>departmentSubgroups.find(s=>String(s.id)===String(sid))?.name).filter(Boolean);const bsStatus=p.bibleStudyStatus||'red';const bsPct=p.small_group_id?smallGroupPercentThisMonth(p.small_group_id):null;openModal('Member Profile',`<div class="profile-card"><div class="profile-hero"><div class="profile-big-avatar">${esc(initials(p))}</div><div><span class="eyebrow">${esc(p.member_no||p.id)}</span><h2>${esc(p.first)} ${esc(p.last)}</h2><p>${esc(p.status)} • ${ageGroup(ageOf(p.dob))} • ${ageOf(p.dob)} years</p></div></div><div class="profile-grid"><div><small>Department(s)</small><b>${esc(p.dept||'—')}</b></div><div><small>Family</small><b>${esc(p.family||'—')}</b></div>${subgroupNames.length?`<div><small>Choir / Worship group</small><b>${esc(subgroupNames.join(', '))}</b></div>`:''}<div><small>Bible study small group</small><b>${bibleStatusDot(bsStatus)} ${esc(sg?.name||'Not assigned')}</b></div><div><small>Bible study attendance status</small><b>${bibleStatusDot(bsStatus)} ${esc(bibleStudyStatusText(bsStatus))}${bsPct!=null?` (${bsPct}% this month)`:''}</b></div><div><small>Bible study teacher</small><b>${esc(personBibleStudyTeacher(p)||'—')}</b></div><div><small>Phone</small><b>${esc(p.phone||'—')}</b></div><div><small>Email</small><b>${esc(p.email||'—')}</b></div><div><small>Membership</small><b>${esc(p.membership||'—')}</b></div><div><small>Baptized</small><b>${esc(p.baptized||'—')}</b></div><div><small>Guardian</small><b>${esc(p.guardian||'—')}</b></div><div><small>Emergency</small><b>${esc(p.emergency||'—')} ${esc(p.emergencyPhone||'')}</b></div><div class="wide"><small>Address</small><b>${esc(p.address||'—')}</b></div><div class="wide"><small>Notes</small><b>${esc(p.notes||'—')}</b></div></div><div class="form-actions"><button class="secondary" onclick="closeModal()">Close</button>${currentUser.role==='viewer'?'':`<button class="primary" onclick="printMemberCard('${p.id}')">Print Member Card</button>`}</div></div>`)}
 function printMemberCard(id){if(currentUser.role==='viewer')return;const p=people.find(x=>x.id===id);if(!p||!allowed(p))return;const w=window.open('','_blank','width=700,height=500');if(!w){toast('Allow pop-ups to print the member card.');return}w.document.write(`<html><head><title>${esc(p.first)} ${esc(p.last)}</title><style>body{font-family:Arial;padding:40px}.card{border:2px solid #083b5c;border-radius:18px;padding:30px;max-width:560px;margin:auto}.top{display:flex;gap:18px;align-items:center}.avatar{width:70px;height:70px;border-radius:50%;background:#eaf6fb;color:#083b5c;display:grid;place-items:center;font-weight:bold;font-size:24px}.id{color:#a7192e;font-size:12px;font-weight:bold}.name{font-size:26px;color:#083b5c;margin:5px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:25px}.grid small{display:block;color:#777}.grid b{display:block;margin-top:4px}.grid .wide{grid-column:1/-1}.foot{margin-top:25px;color:#777;font-size:11px}</style></head><body><div class="card"><div class="top"><div class="avatar">${esc(initials(p))}</div><div><div class="id">MESERETE KRISTOS CHURCH — AMANUEL LOCAL CHURCH</div><div class="name">${esc(p.first)} ${esc(p.last)}</div><div>${esc(p.member_no||p.id)} • ${ageGroup(ageOf(p.dob))}</div></div></div><div class="grid"><div><small>Department</small><b>${esc(p.dept||'—')}</b></div><div><small>Status</small><b>${esc(p.status||'—')}</b></div><div><small>Phone</small><b>${esc(p.phone||'—')}</b></div><div><small>Family</small><b>${esc(p.family||'—')}</b></div>${p.address?`<div class="wide"><small>Address</small><b>${esc(p.address)}</b></div>`:''}</div><div class="foot">Official church record • Keep this card private.</div></div><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+function familyIdsOf(p){return [...new Set([p.family_id,...familyLinks.filter(l=>String(l.person_id)===String(p.id)).map(l=>l.family_id)].filter(Boolean).map(String))]}
 function renderFamilies(){
   let box=$('familySearch');
   if(!box){box=document.createElement('input');box.id='familySearch';box.type='search';box.placeholder='Search family or member name…';box.setAttribute('aria-label','Search families');box.oninput=renderFamilies;$('familyGrid').before(box);}
   if(!$('addFamily')){const add=document.createElement('button');add.type='button';add.id='addFamily';add.className='primary';add.textContent='＋ Add Family';add.onclick=()=>openFamilyForm();$('familiesView').querySelector('.section-toolbar').appendChild(add);}
   $('addFamily').classList.toggle('hidden',!isAdmin());
-  const q=box.value.trim().toLowerCase(),map={};
-  if(isAdmin())families.forEach(f=>{map[f.id]={name:f.family_name,id:f.id,ps:[]}});
-  people.filter(allowed).forEach(p=>{(map[p.family_id||p.family||'']??={name:p.family||'',id:p.family_id,ps:[]}).ps.push(p)});
+  const q=box.value.trim().toLowerCase(),map={},nameOf=new Map(families.map(f=>[String(f.id),f.family_name]));
+  if(isAdmin())families.forEach(f=>{map[f.id]={name:f.family_name,id:String(f.id),ps:[]}});
+  people.filter(allowed).forEach(p=>{const ids=familyIdsOf(p);(ids.length?ids:['']).forEach(id=>{(map[id]??={name:nameOf.get(id)||(id?p.family:''),id,ps:[]}).ps.push(p)})});
   const age=p=>{const a=ageOf(p.dob);return a===''?-1:a};
+  const isFather=(p,id)=>familyLinks.some(l=>String(l.family_id)===id&&String(l.person_id)===String(p.id)&&l.relationship==='father');
   const list=Object.values(map).filter(({name,ps})=>!q||`${name} ${ps.map(p=>`${p.first} ${p.last}`).join(' ')}`.toLowerCase().includes(q)).sort((a,b)=>!a.name-!b.name||a.name.localeCompare(b.name));
-  $('familyGrid').innerHTML=list.map(({name,id,ps})=>`<div class="family-card"><span class="eyebrow">${name?'HOUSEHOLD':'NOT YET ASSIGNED'} • ${ps.length}</span><h3>${esc(name||'No household')}</h3><ul>${[...ps].sort((x,y)=>age(y)-age(x)).map(p=>`<li><span>${esc(p.first)} ${esc(p.last)}</span><small>${ageOf(p.dob)===''?'Age unknown':ageGroup(ageOf(p.dob))+' · '+ageOf(p.dob)}</small></li>`).join('')}</ul>${isAdmin()&&id?`<button type="button" class="text-btn" onclick="openFamilyForm('${esc(id)}')">Edit members</button>`:''}</div>`).join('')||'<div class="empty">No family records.</div>';
+  $('familyGrid').innerHTML=list.map(({name,id,ps})=>`<div class="family-card"><span class="eyebrow">${id?'HOUSEHOLD':'NOT YET ASSIGNED'} • ${ps.length}</span><h3>${esc(name||'No household')}</h3><ul>${[...ps].sort((x,y)=>isFather(y,id)-isFather(x,id)||age(y)-age(x)).map(p=>{const other=familyIdsOf(p).filter(f=>f!==id).map(f=>nameOf.get(f)).filter(Boolean);return `<li><span>${esc(p.first)} ${esc(p.last)}${isFather(p,id)?' <b class="badge green">Father</b>':''}${other.length?`<small class="also">Also in: ${esc(other.join(', '))}</small>`:''}</span><small>${ageOf(p.dob)===''?'Age unknown':ageGroup(ageOf(p.dob))+' · '+ageOf(p.dob)}</small></li>`}).join('')}</ul>${isAdmin()&&id?`<button type="button" class="text-btn" onclick="openFamilyForm('${esc(id)}')">Edit members</button>`:''}</div>`).join('')||'<div class="empty">No family records.</div>';
 }
-function requestStatus(request){return `<span class="badge ${request.status==='approved'?'green':request.status==='rejected'?'red':''}">${esc(request.status)}</span>`}
+
 function openFamilyForm(id){
   if(!isAdmin())return;
-  const fam=families.find(f=>String(f.id)===String(id));
-  const inFam=p=>!!fam&&String(p.family_id)===String(fam.id);
-  const choices=people.filter(p=>!p.family_id||inFam(p)).sort((a,b)=>inFam(b)-inFam(a)||`${a.first} ${a.last}`.localeCompare(`${b.first} ${b.last}`));
-  openModal(fam?'Edit Family':'Add Family',`<form id="familyForm">
-    <label>Family name<input name="family_name" required maxlength="120" value="${esc(fam?.family_name||'')}" placeholder="e.g. Father's name + Family"></label>
-    <label>Find a person<input type="search" id="familyPick" placeholder="Type a name…"></label>
-    <div class="member-check-list family-pick">${choices.map(p=>`<label class="member-check-row"><input type="checkbox" name="member" value="${esc(p.id)}" ${inFam(p)?'checked':''}> <span>${esc(p.first)} ${esc(p.last)}</span></label>`).join('')||'<div class="empty">Everyone already belongs to a family.</div>'}</div>
+  let saved=families.find(f=>String(f.id)===String(id));
+  const inFam=p=>!!saved&&familyIdsOf(p).includes(String(saved.id));
+  const fatherLink=saved&&familyLinks.find(l=>String(l.family_id)===String(saved.id)&&l.relationship==='father');
+  const full=p=>`${p.first} ${p.last}`;
+  const all=[...people].sort((a,b)=>inFam(b)-inFam(a)||full(a).localeCompare(full(b)));
+  const note=p=>{const n=familyIdsOf(p).filter(f=>f!==String(saved?.id)).map(f=>families.find(x=>String(x.id)===f)?.family_name).filter(Boolean);return n.length?` <small class="also">Also in: ${esc(n.join(', '))}</small>`:''};
+  const option=p=>`<option value="${esc(p.id)}" ${String(fatherLink?.person_id)===String(p.id)?'selected':''}>${esc(full(p))}${p.phone?' · '+esc(p.phone):''}</option>`;
+  openModal(saved?'Edit Family':'Add Family',`<form id="familyForm">
+    <label>Search for the father<input type="search" id="fatherSearch" placeholder="Type his name or phone…"></label>
+    <label>Father<select name="father"><option value="">Choose the father…</option>${all.map(option).join('')}</select></label>
+    <label>Family name<input name="family_name" required maxlength="120" value="${esc(saved?.family_name||'')}" placeholder="Filled in from the father's name"></label>
+    <label>Add family members<input type="search" id="familyPick" placeholder="Type a name…"></label>
+    <div class="member-check-list family-pick">${all.map(p=>`<label class="member-check-row"><input type="checkbox" name="member" value="${esc(p.id)}" ${inFam(p)?'checked':''}> <span>${esc(full(p))}${note(p)}</span></label>`).join('')}</div>
     <div class="form-actions"><button class="primary" type="submit">Save Family</button></div></form>`);
   const form=$('familyForm');
+  $('fatherSearch').oninput=e=>{const q=e.target.value.trim().toLowerCase(),keep=form.father.value;form.father.innerHTML='<option value="">Choose the father…</option>'+all.filter(p=>String(p.id)===keep||`${full(p)} ${p.phone||''}`.toLowerCase().includes(q)).map(option).join('');form.father.value=keep};
+  form.father.onchange=()=>{const p=people.find(x=>String(x.id)===form.father.value);if(!p)return;form.family_name.value=`${full(p)} Family`;const box=[...form.querySelectorAll('[name=member]')].find(x=>x.value===String(p.id));if(box)box.checked=true};
   $('familyPick').oninput=e=>{const q=e.target.value.trim().toLowerCase();form.querySelectorAll('.member-check-row').forEach(r=>r.classList.toggle('hidden',!r.textContent.toLowerCase().includes(q)))};
-  let saved=fam;
   form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;
+    const run=async query=>{const r=await query;if(r.error)throw r.error;return r.data};
     try{
-      const name=form.family_name.value.trim();if(!name)throw new Error('Enter a family name.');
+      const name=form.family_name.value.trim(),father=form.father.value;if(!name)throw new Error('Enter a family name.');
       if(families.some(f=>f.id!==saved?.id&&f.family_name.trim().toLowerCase()===name.toLowerCase()))throw new Error('A family with this name already exists.');
-      const {data,error}=await (saved?supabaseClient.from('families').update({family_name:name}).eq('id',saved.id):supabaseClient.from('families').insert({family_name:name})).select().single();
-      if(error)throw error;saved=data;
-      const picked=[...form.querySelectorAll('[name=member]:checked')].map(x=>x.value);
-      const removed=people.filter(p=>inFam(p)&&!picked.includes(String(p.id))).map(p=>p.id);
-      for(const [ids,family_id] of [[picked,saved.id],[removed,null]]){
+      const picked=new Set([...form.querySelectorAll('[name=member]:checked')].map(x=>x.value));if(father)picked.add(father);
+      const removed=people.filter(p=>inFam(p)&&!picked.has(String(p.id)));
+      saved=await run((saved?supabaseClient.from('families').update({family_name:name}).eq('id',saved.id):supabaseClient.from('families').insert({family_name:name})).select().single());
+      const fid=String(saved.id),members=people.filter(p=>picked.has(String(p.id)));
+      const rows=members.map(p=>{const old=familyLinks.find(l=>String(l.family_id)===fid&&String(l.person_id)===String(p.id));return{family_id:saved.id,person_id:p.id,relationship:String(p.id)===father?'father':(old&&old.relationship!=='father'?old.relationship:null)}});
+      const dad=members.find(p=>String(p.id)===father);
+      // a son who now heads his own family keeps his place in the grandfather's family
+      if(dad?.family_id&&String(dad.family_id)!==fid)rows.push({family_id:dad.family_id,person_id:dad.id,relationship:familyLinks.find(l=>String(l.family_id)===String(dad.family_id)&&String(l.person_id)===String(dad.id))?.relationship||null});
+      if(rows.length)await run(supabaseClient.from('family_members').upsert(rows,{onConflict:'family_id,person_id'}));
+      if(removed.length)await run(supabaseClient.from('family_members').delete().eq('family_id',saved.id).in('person_id',removed.map(p=>p.id)));
+      const main=members.filter(p=>!p.family_id||(p===dad&&String(p.family_id)!==fid)).map(p=>p.id);
+      for(const [ids,family_id] of [[main,saved.id],[removed.filter(p=>String(p.family_id)===fid).map(p=>p.id),null]]){
         if(!ids.length)continue;
-        const r=await supabaseClient.from('people').update({family_id,updated_by:currentAuth.user.id}).in('id',ids).select('id');
-        if(r.error)throw r.error;if(r.data.length!==ids.length)throw new Error('Some members were not updated. Check your permissions.');
+        const done=await run(supabaseClient.from('people').update({family_id,updated_by:currentAuth.user.id}).in('id',ids).select('id'));
+        if(done.length!==ids.length)throw new Error('Some members were not updated. Check your permissions.');
       }
       await loadCloudData();closeModal();renderAll();showView('families');toast('Family saved.');
     }catch(err){toast(err.message);button.disabled=false}

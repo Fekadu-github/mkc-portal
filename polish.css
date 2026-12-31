@@ -56,3 +56,4 @@
 .family-pick .member-check-row.hidden{display:none}
 .family-pick input{width:auto;margin:0}
 .family-card .text-btn{margin-top:10px}
+.also{display:block;color:var(--mu);font-size:13px}
