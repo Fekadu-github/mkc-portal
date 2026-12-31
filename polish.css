@@ -57,3 +57,9 @@
 .family-pick input{width:auto;margin:0}
 .family-card .text-btn{margin-top:10px}
 .also{display:block;color:var(--mu);font-size:13px}
+.pick{margin-bottom:6px}
+.pick-list{display:flex;flex-direction:column;max-height:220px;overflow:auto}
+.pick-list button{text-align:left;padding:10px 12px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-top:0;cursor:pointer}
+.pick-list button:hover,.pick-list button:focus{background:var(--hov)}
+.pick-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+.pick-chips .chip{padding:7px 12px;border:1px solid var(--ln);border-radius:99px;cursor:pointer}

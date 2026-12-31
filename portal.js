@@ -463,47 +463,55 @@ function renderFamilies(){
   if(isAdmin())families.forEach(f=>{map[f.id]={name:f.family_name,id:String(f.id),ps:[]}});
   people.filter(allowed).forEach(p=>{const ids=familyIdsOf(p);(ids.length?ids:['']).forEach(id=>{(map[id]??={name:nameOf.get(id)||(id?p.family:''),id,ps:[]}).ps.push(p)})});
   const age=p=>{const a=ageOf(p.dob);return a===''?-1:a};
-  const isFather=(p,id)=>familyLinks.some(l=>String(l.family_id)===id&&String(l.person_id)===String(p.id)&&l.relationship==='father');
+  const roleOf=(p,id)=>familyLinks.find(l=>String(l.family_id)===id&&String(l.person_id)===String(p.id))?.relationship;
+  const LABEL={father:'Father',mother:'Mother / Wife',child:'Child',relative:'Relative'},rank=(p,id)=>({father:0,mother:1,child:2,relative:3})[roleOf(p,id)]??4;
   const list=Object.values(map).filter(({name,ps})=>!q||`${name} ${ps.map(p=>`${p.first} ${p.last}`).join(' ')}`.toLowerCase().includes(q)).sort((a,b)=>!a.name-!b.name||a.name.localeCompare(b.name));
-  $('familyGrid').innerHTML=list.map(({name,id,ps})=>`<div class="family-card"><span class="eyebrow">${id?'HOUSEHOLD':'NOT YET ASSIGNED'} • ${ps.length}</span><h3>${esc(name||'No household')}</h3><ul>${[...ps].sort((x,y)=>isFather(y,id)-isFather(x,id)||age(y)-age(x)).map(p=>{const other=familyIdsOf(p).filter(f=>f!==id).map(f=>nameOf.get(f)).filter(Boolean);return `<li><span>${esc(p.first)} ${esc(p.last)}${isFather(p,id)?' <b class="badge green">Father</b>':''}${other.length?`<small class="also">Also in: ${esc(other.join(', '))}</small>`:''}</span><small>${ageOf(p.dob)===''?'Age unknown':ageGroup(ageOf(p.dob))+' · '+ageOf(p.dob)}</small></li>`}).join('')}</ul>${isAdmin()&&id?`<button type="button" class="text-btn" onclick="openFamilyForm('${esc(id)}')">Edit members</button>`:''}</div>`).join('')||'<div class="empty">No family records.</div>';
+  $('familyGrid').innerHTML=list.map(({name,id,ps})=>`<div class="family-card"><span class="eyebrow">${id?'HOUSEHOLD':'NOT YET ASSIGNED'} • ${ps.length}</span><h3>${esc(name||'No household')}</h3><ul>${[...ps].sort((x,y)=>rank(x,id)-rank(y,id)||age(y)-age(x)).map(p=>{const other=familyIdsOf(p).filter(f=>f!==id).map(f=>nameOf.get(f)).filter(Boolean);return `<li><span>${esc(p.first)} ${esc(p.last)}${LABEL[roleOf(p,id)]?` <b class="badge green">${LABEL[roleOf(p,id)]}</b>`:''}${other.length?`<small class="also">Also in: ${esc(other.join(', '))}</small>`:''}</span><small>${ageOf(p.dob)===''?'Age unknown':ageGroup(ageOf(p.dob))+' · '+ageOf(p.dob)}</small></li>`}).join('')}</ul>${isAdmin()&&id?`<button type="button" class="text-btn" onclick="openFamilyForm('${esc(id)}')">Edit members</button>`:''}</div>`).join('')||'<div class="empty">No family records.</div>';
 }
 
 function openFamilyForm(id){
   if(!isAdmin())return;
   let saved=families.find(f=>String(f.id)===String(id));
   const inFam=p=>!!saved&&familyIdsOf(p).includes(String(saved.id));
-  const fatherLink=saved&&familyLinks.find(l=>String(l.family_id)===String(saved.id)&&l.relationship==='father');
-  const full=p=>`${p.first} ${p.last}`;
-  const all=[...people].sort((a,b)=>inFam(b)-inFam(a)||full(a).localeCompare(full(b)));
-  const note=p=>{const n=familyIdsOf(p).filter(f=>f!==String(saved?.id)).map(f=>families.find(x=>String(x.id)===f)?.family_name).filter(Boolean);return n.length?` <small class="also">Also in: ${esc(n.join(', '))}</small>`:''};
-  const option=p=>`<option value="${esc(p.id)}" ${String(fatherLink?.person_id)===String(p.id)?'selected':''}>${esc(full(p))}${p.phone?' · '+esc(p.phone):''}</option>`;
+  const full=p=>`${p.first} ${p.last}`,byId=pid=>people.find(p=>String(p.id)===pid);
+  const ROLES=[['father','Father','Type the father’s name or phone…',true,'Female'],['mother','Mother / Wife','Type her name or phone…',true,'Male'],['child','Children','Type a child’s name…'],['relative','Other relatives','Type a relative’s name…']];
+  const chosen=new Map();
+  if(saved)people.filter(inFam).forEach(p=>{const role=familyLinks.find(l=>String(l.family_id)===String(saved.id)&&String(l.person_id)===String(p.id))?.relationship;chosen.set(String(p.id),ROLES.some(r=>r[0]===role)?role:'relative')});
+  const note=p=>{const n=familyIdsOf(p).filter(f=>f!==String(saved?.id)).map(f=>families.find(x=>String(x.id)===f)?.family_name).filter(Boolean);return n.length?`<small class="also">Also in: ${esc(n.join(', '))}</small>`:''};
   openModal(saved?'Edit Family':'Add Family',`<form id="familyForm">
-    <label>Search for the father<input type="search" id="fatherSearch" placeholder="Type his name or phone…"></label>
-    <label>Father<select name="father"><option value="">Choose the father…</option>${all.map(option).join('')}</select></label>
-    <label>Family name<input name="family_name" required maxlength="120" value="${esc(saved?.family_name||'')}" placeholder="Filled in from the father's name"></label>
-    <label>Add family members<input type="search" id="familyPick" placeholder="Type a name…"></label>
-    <div class="member-check-list family-pick">${all.map(p=>`<label class="member-check-row"><input type="checkbox" name="member" value="${esc(p.id)}" ${inFam(p)?'checked':''}> <span>${esc(full(p))}${note(p)}</span></label>`).join('')}</div>
+    ${ROLES.map(([role,label,hint])=>`<div class="pick" data-role="${role}"><label>${label}<input type="search" autocomplete="off" placeholder="${hint}"></label><div class="pick-list"></div><div class="pick-chips"></div></div>`).join('')}
+    <label>Family name<input name="family_name" required maxlength="120" value="${esc(saved?.family_name||'')}" placeholder="Filled in from the father’s name"></label>
     <div class="form-actions"><button class="primary" type="submit">Save Family</button></div></form>`);
-  const form=$('familyForm');
-  $('fatherSearch').oninput=e=>{const q=e.target.value.trim().toLowerCase(),keep=form.father.value;form.father.innerHTML='<option value="">Choose the father…</option>'+all.filter(p=>String(p.id)===keep||`${full(p)} ${p.phone||''}`.toLowerCase().includes(q)).map(option).join('');form.father.value=keep};
-  form.father.onchange=()=>{const p=people.find(x=>String(x.id)===form.father.value);if(!p)return;form.family_name.value=`${full(p)} Family`;const box=[...form.querySelectorAll('[name=member]')].find(x=>x.value===String(p.id));if(box)box.checked=true};
-  $('familyPick').oninput=e=>{const q=e.target.value.trim().toLowerCase();form.querySelectorAll('.member-check-row').forEach(r=>r.classList.toggle('hidden',!r.textContent.toLowerCase().includes(q)))};
+  const form=$('familyForm');let autoName='';
+  const fillName=()=>{const head=['father','mother'].map(r=>[...chosen].find(([,v])=>v===r)).find(Boolean),next=head?`${full(byId(head[0]))} Family`:'';if(!form.family_name.value||form.family_name.value===autoName){form.family_name.value=next;autoName=next}};
+  const chips=()=>ROLES.forEach(([role])=>{form.querySelector(`[data-role="${role}"] .pick-chips`).innerHTML=[...chosen].filter(([,v])=>v===role).map(([pid])=>`<button type="button" class="chip" data-remove="${esc(pid)}" title="Remove">${esc(full(byId(pid)))} ✕</button>`).join('')});
+  ROLES.forEach(([role,,,single,notGender])=>{
+    const wrap=form.querySelector(`[data-role="${role}"]`),input=wrap.querySelector('input'),list=wrap.querySelector('.pick-list');
+    const suggest=()=>{const q=input.value.trim().toLowerCase();
+      const found=q?people.filter(p=>!chosen.has(String(p.id))&&(!notGender||p.gender!==notGender)&&`${full(p)} ${p.phone||''}`.toLowerCase().includes(q)).sort((a,b)=>full(b).toLowerCase().startsWith(q)-full(a).toLowerCase().startsWith(q)||full(a).localeCompare(full(b))).slice(0,8):[];
+      list.innerHTML=found.map(p=>`<button type="button" data-add="${esc(p.id)}">${esc(full(p))}${p.phone?` · ${esc(p.phone)}`:''}${note(p)}</button>`).join('')||(q?'<div class="empty">No match. Register this person under People & Members first.</div>':'')};
+    input.oninput=suggest;
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();list.querySelector('[data-add]')?.click()}};
+    list.onclick=e=>{const hit=e.target.closest('[data-add]');if(!hit)return;if(single)[...chosen].forEach(([pid,v])=>{if(v===role)chosen.delete(pid)});chosen.set(hit.dataset.add,role);input.value='';list.innerHTML='';chips();fillName();input.focus()};
+  });
+  form.addEventListener('click',e=>{const x=e.target.closest('[data-remove]');if(x){chosen.delete(x.dataset.remove);chips();fillName()}});
+  chips();
   form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;
     const run=async query=>{const r=await query;if(r.error)throw r.error;return r.data};
     try{
-      const name=form.family_name.value.trim(),father=form.father.value;if(!name)throw new Error('Enter a family name.');
+      const name=form.family_name.value.trim();if(!name)throw new Error('Enter a family name.');
       if(families.some(f=>f.id!==saved?.id&&f.family_name.trim().toLowerCase()===name.toLowerCase()))throw new Error('A family with this name already exists.');
-      const picked=new Set([...form.querySelectorAll('[name=member]:checked')].map(x=>x.value));if(father)picked.add(father);
-      const removed=people.filter(p=>inFam(p)&&!picked.has(String(p.id)));
+      if(!chosen.size)throw new Error('Add at least one family member.');
+      const removed=people.filter(p=>inFam(p)&&!chosen.has(String(p.id)));
       saved=await run((saved?supabaseClient.from('families').update({family_name:name}).eq('id',saved.id):supabaseClient.from('families').insert({family_name:name})).select().single());
-      const fid=String(saved.id),members=people.filter(p=>picked.has(String(p.id)));
-      const rows=members.map(p=>{const old=familyLinks.find(l=>String(l.family_id)===fid&&String(l.person_id)===String(p.id));return{family_id:saved.id,person_id:p.id,relationship:String(p.id)===father?'father':(old&&old.relationship!=='father'?old.relationship:null)}});
-      const dad=members.find(p=>String(p.id)===father);
-      // a son who now heads his own family keeps his place in the grandfather's family
-      if(dad?.family_id&&String(dad.family_id)!==fid)rows.push({family_id:dad.family_id,person_id:dad.id,relationship:familyLinks.find(l=>String(l.family_id)===String(dad.family_id)&&String(l.person_id)===String(dad.id))?.relationship||null});
+      const fid=String(saved.id),members=people.filter(p=>chosen.has(String(p.id)));
+      const rows=members.map(p=>({family_id:saved.id,person_id:p.id,relationship:chosen.get(String(p.id))}));
+      const parents=members.filter(p=>['father','mother'].includes(chosen.get(String(p.id)))&&String(p.family_id)!==fid);
+      // a son or daughter who now heads a family keeps their place in the older family
+      parents.filter(p=>p.family_id).forEach(p=>rows.push({family_id:p.family_id,person_id:p.id,relationship:familyLinks.find(l=>String(l.family_id)===String(p.family_id)&&String(l.person_id)===String(p.id))?.relationship||'child'}));
       if(rows.length)await run(supabaseClient.from('family_members').upsert(rows,{onConflict:'family_id,person_id'}));
       if(removed.length)await run(supabaseClient.from('family_members').delete().eq('family_id',saved.id).in('person_id',removed.map(p=>p.id)));
-      const main=members.filter(p=>!p.family_id||(p===dad&&String(p.family_id)!==fid)).map(p=>p.id);
+      const main=members.filter(p=>!p.family_id||parents.includes(p)).map(p=>p.id);
       for(const [ids,family_id] of [[main,saved.id],[removed.filter(p=>String(p.family_id)===fid).map(p=>p.id),null]]){
         if(!ids.length)continue;
         const done=await run(supabaseClient.from('people').update({family_id,updated_by:currentAuth.user.id}).in('id',ids).select('id'));
