@@ -521,6 +521,7 @@ function openFamilyForm(id){
     }catch(err){toast(err.message);button.disabled=false}
   };
 }
+function requestStatus(request){return `<span class="badge ${request.status==='approved'?'green':request.status==='rejected'?'red':''}">${esc(request.status)}</span>`}
 function renderDepartments(){
   const cards=departments.filter(d=>d.active).map(d=>`<div class="department-card"><div class="dept-icon"><svg class="ic" aria-hidden="true"><use href="#i-dept"/></svg></div><h3>${esc(d.name)}</h3><p>${esc(d.description||'')}</p><span class="badge">${people.filter(p=>allowed(p)&&(p.department_ids||[p.department_id]).map(String).includes(String(d.id))).length} people</span>${isAdmin()?`<div class="form-actions"><button class="danger" onclick="requestDepartmentDeletion('${d.id}')">Request deletion</button></div>`:''}</div>`).join('')||'<div class="empty">No active departments.</div>';
   const requests=currentUser?.role==='super_admin'?departmentDeletionRequests.map(r=>`<div class="dept-line"><span><b>${esc(r.department_name)}</b><br><small>Requested reason: ${esc(r.justification)}${r.rejection_reason?` · Rejection reason: ${esc(r.rejection_reason)}`:''}</small></span><span>${requestStatus(r)} ${r.status==='pending'?`<button onclick="reviewDepartmentDeletion('${r.id}','approved')">Approve & permanently delete</button><button onclick="reviewDepartmentDeletion('${r.id}','rejected')">Reject</button>`:''}</span></div>`).join('')||'<div class="empty">No deletion requests.</div>':'';
