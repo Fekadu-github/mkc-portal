@@ -1,0 +1,45 @@
+/* Presentation polish for the portal: clearer text, brighter icons, grouped menu, tidy alignment. Loaded last. */
+[data-theme="dark"]{--mu:#b9c8e8;--ln:rgba(140,170,240,.24);
+  --c-blue:#6ea8ff;--c-green:#3ee6a8;--c-amber:#ffc94d;--c-violet:#b79cff;--c-rose:#ff8fab}
+[data-theme="light"]{--mu:#3d4d73;--ln:rgba(40,62,120,.2);
+  --c-blue:#1d5bff;--c-green:#047857;--c-amber:#a85d00;--c-violet:#6d35d9;--c-rose:#c2185b}
+
+/* text: larger small print so it can be read on a projector */
+.stat-card span{font-size:15px}.stat-card small,.panel-head p{font-size:14px}
+.profile-mini small,.crumb{font-size:12.5px}
+.ic{stroke-width:2}
+
+/* menu */
+.sidebar{overflow:hidden}
+.sidebar nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:6px}
+.profile-mini,.side-brand,.side-bottom,.portal-credit{flex:none}
+.ng{display:flex;flex-direction:column;gap:2px;flex:none}
+.ng-l{color:var(--c);opacity:1;font-size:12px;padding:8px 14px 2px}
+.ng-blue{--c:var(--c-blue)}.ng-green{--c:var(--c-green)}.ng-amber{--c:var(--c-amber)}.ng-violet{--c:var(--c-violet)}.ng-rose{--c:var(--c-rose)}
+.nav-item{color:var(--tx);min-height:38px;padding-top:7px;padding-bottom:7px}
+.sidebar .nav-item .ic,.sidebar .nav-item.active .ic{color:var(--c,var(--bl));width:20px;height:20px}
+.nav-item.active{background:color-mix(in srgb,var(--c,var(--bl)) 18%,transparent);box-shadow:inset 3px 0 0 var(--c,var(--bl))}
+.nav-item.active::before{display:none}
+.side-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px}
+.side-bottom a,.side-bottom button{font-size:13.5px;width:auto;margin:0;padding:6px}
+.portal-credit{gap:1px;padding-top:6px;font-size:11px}
+.portal-credit>span:not(.credit-eyebrow){display:none}
+
+/* page headers and buttons: one line of equal-height controls */
+.welcome-row h1,.section-toolbar h1{font-size:clamp(28px,3vw,40px);line-height:1.15;margin:4px 0 6px}
+.section-toolbar{flex-wrap:wrap;gap:14px}
+.toolbar-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.toolbar-actions button{min-height:42px;padding:8px 14px;font-size:14.5px;margin:0}
+.filter-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.filter-panel>.hidden{display:none}
+
+/* dashboard cards */
+.stat-card{padding:18px 20px}.stat-card strong{margin:8px 0}
+.stat-card:nth-child(1){border-top:3px solid var(--c-blue)}.stat-card:nth-child(2){border-top:3px solid var(--c-green)}
+.stat-card:nth-child(3){border-top:3px solid var(--c-amber)}.stat-card:nth-child(4){border-top:3px solid var(--c-rose)}
+
+/* page tabs as clear pills */
+.content-tabs{display:flex;flex-wrap:wrap;gap:8px;border:0}
+.content-tab{font-size:15px;padding:9px 16px;border:1px solid var(--ln);border-radius:99px;background:var(--pn)}
+.content-tab.active,.content-tab:hover{border-color:var(--bl)}
+.content-tab.active{background:var(--grad);color:#fff}

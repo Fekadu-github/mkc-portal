@@ -6,7 +6,7 @@ const ACCOUNTS=['Bank account: (add here)','telebirr: (add here)'];
 const nav=document.querySelector('.nav-item[data-view="mine"]');
 if(!nav)return;
 const btn=document.createElement('button');
-btn.type='button';btn.className='nav-item give-nav';btn.textContent='🎁 Give';
+btn.type='button';btn.className='nav-item give-nav';btn.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg> <span>Give</span>';
 nav.after(btn);
 const dlg=document.createElement('dialog');
 dlg.style.cssText='width:min(94vw,520px);border:0;border-radius:14px;padding:18px';

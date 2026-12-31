@@ -29,6 +29,10 @@
   function sync() {
     if (!btm) return;
     btm.style.display = app && app.classList.contains('hidden') ? 'none' : '';
+    document.querySelectorAll('.sidebar .ng').forEach(function (g) {
+      var any = Array.prototype.some.call(g.querySelectorAll('.nav-item'), function (n) { return getComputedStyle(n).display !== 'none'; });
+      g.style.display = any ? '' : 'none';
+    });
     btm.querySelectorAll('[data-view]').forEach(function (b) {
       var n = document.querySelector('.nav-item[data-view="' + b.dataset.view + '"]');
       b.style.display = n && n.classList.contains('hidden') ? 'none' : '';
@@ -38,7 +42,7 @@
   var menu = document.getElementById('btmMenu');
   if (menu) menu.addEventListener('click', function () { var m = document.getElementById('mobileMenu'); if (m) m.click(); });
   var nav = document.querySelector('.sidebar nav');
-  if (nav) new MutationObserver(sync).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  if (nav) new MutationObserver(sync).observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   if (app) new MutationObserver(sync).observe(app, { attributes: true, attributeFilter: ['class'] });
   sync();
 })();
