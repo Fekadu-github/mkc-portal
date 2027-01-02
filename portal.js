@@ -450,9 +450,77 @@ function initChoirSubgroupToggle(form){
 }
 function selectedSubgroupIds(form){return [...form.querySelectorAll('input[name="subgroup_ids"]:checked')].map(x=>x.value)}
 async function saveSubgroupAssignments(personId,subgroupIds){let r=await supabaseClient.from('person_subgroups').delete().eq('person_id',personId);if(r.error)throw r.error;if(subgroupIds.length){r=await supabaseClient.from('person_subgroups').insert(subgroupIds.map(subgroup_id=>({person_id:personId,subgroup_id})));if(r.error)throw r.error}}
+/* ---------- member photo and Fayida (national ID) ---------- */
+const PHOTOS='member-photos',photoPath=id=>`${id}/photo.jpg`;
+async function memberPhoto(id){
+  try{const {data,error}=await supabaseClient.storage.from(PHOTOS).download(photoPath(id));if(error||!data)return '';
+    return await new Promise(done=>{const r=new FileReader();r.onload=()=>done(r.result);r.onerror=()=>done('');r.readAsDataURL(data)})}catch(e){return ''}
+}
+// crops to a square and shrinks, which also drops the camera's location data
+async function shrinkPhoto(file){
+  const img=await createImageBitmap(file,{imageOrientation:'from-image'});
+  const side=Math.min(img.width,img.height),size=Math.min(side,600),c=document.createElement('canvas');c.width=c.height=size;
+  c.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+  return new Promise((done,fail)=>c.toBlob(b=>b?done(b):fail(new Error('Could not read this picture.')),'image/jpeg',0.85));
+}
+const fayidaDigits=v=>String(v||'').replace(/[\s-]/g,'');
+function initIdentity(form,id){
+  const box=document.createElement('div');box.className='photo-box';
+  box.innerHTML='<div class="photo-view">No photo</div><label class="secondary">📷 Add photo<input type="file" name="photo" accept="image/*" hidden></label>';
+  form.prepend(box);
+  const view=box.querySelector('.photo-view'),show=src=>{view.innerHTML=src?`<img alt="Member photo" src="${esc(src)}">`:'No photo'};
+  box.querySelector('input').onchange=async e=>{const file=e.target.files[0];if(!file)return;
+    try{form.photoBlob=await shrinkPhoto(file);show(URL.createObjectURL(form.photoBlob))}catch(err){toast('Please choose a JPG or PNG picture.')}};
+  if(id)memberPhoto(id).then(src=>{if(src&&!form.photoBlob)show(src)});
+  if(!isAdmin())return;
+  const label=document.createElement('label');
+  label.innerHTML='Fayida national ID<input name="fayida" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="12 or 16 digits">';
+  form.querySelector('.form-grid').appendChild(label);
+  const input=label.querySelector('input');
+  if(!id){form.fayidaOld='';return}
+  input.disabled=true;
+  supabaseClient.from('person_identity').select('fayida_id').eq('person_id',id).then(({data,error})=>{
+    if(error){input.placeholder='Not available';return}
+    form.fayidaOld=data?.[0]?.fayida_id||'';input.value=form.fayidaOld;input.disabled=false});
+}
+function checkIdentity(form){
+  const v=fayidaDigits(form.elements.fayida?.value);
+  if(v&&!/^(\d{12}|\d{16})$/.test(v))throw new Error('Fayida ID must be 12 or 16 digits.');
+}
+// returns a warning instead of failing, because the person is already saved at this point
+async function saveIdentity(form,id){
+  const problems=[],input=form.elements.fayida;
+  if(input&&!input.disabled&&form.fayidaOld!==undefined){
+    const v=fayidaDigits(input.value);
+    if(v!==form.fayidaOld){
+      const table=supabaseClient.from('person_identity');
+      const {error}=await(v?table.upsert({person_id:id,fayida_id:v,updated_by:currentAuth.user.id,updated_at:new Date().toISOString()},{onConflict:'person_id'}):table.delete().eq('person_id',id));
+      if(error)problems.push(/duplicate|unique/i.test(error.message)?'this Fayida ID is already registered to another member':'Fayida ID: '+error.message);
+    }
+  }
+  if(form.photoBlob){
+    const {error}=await supabaseClient.storage.from(PHOTOS).upload(photoPath(id),form.photoBlob,{upsert:true,contentType:'image/jpeg'});
+    if(error)problems.push('photo: '+error.message);
+  }
+  return problems.length?`Person saved, but not everything: ${problems.join('; ')}.`:'';
+}
+async function showIdentity(id){
+  const card=$('modalBody').querySelector('.profile-card');if(!card)return;card.dataset.person=id;
+  const here=()=>card.isConnected&&card.dataset.person===String(id);
+  memberPhoto(id).then(src=>{if(src&&here())card.querySelector('.profile-big-avatar').innerHTML=`<img alt="Member photo" src="${esc(src)}">`});
+  if(!isAdmin())return;
+  const {data,error}=await supabaseClient.from('person_identity').select('fayida_id').eq('person_id',id);
+  if(error||!here())return;
+  const v=data?.[0]?.fayida_id,row=document.createElement('div');
+  row.innerHTML=`<small>Fayida national ID</small><b>${v?'•••• •••• '+esc(v.slice(-4)):'—'}</b>${v?' <button type="button" class="text-btn">Show</button>':''}`;
+  card.querySelector('.profile-grid').appendChild(row);
+  const b=row.querySelector('button');
+  if(b)b.onclick=()=>{const hidden=b.textContent==='Show';row.querySelector('b').textContent=hidden?v:'•••• •••• '+v.slice(-4);b.textContent=hidden?'Hide':'Show'};
+}
 function addPerson(){return registerPerson({})}
-async function registerPerson(opts={}){if(currentUser.role==='viewer'||isBibleStudyAdmin())return;openModal(opts.title||'Add Person',personForm(opts.prefill||{}));initPersonDobWidget($('personForm'),null);initChoirSubgroupToggle($('personForm'));if(opts.onCancel){const c=$('personForm').querySelector('.form-actions .secondary');if(c)c.onclick=opts.onCancel}$('personForm').onsubmit=async e=>{e.preventDefault();try{
+async function registerPerson(opts={}){if(currentUser.role==='viewer'||isBibleStudyAdmin())return;openModal(opts.title||'Add Person',personForm(opts.prefill||{}));initPersonDobWidget($('personForm'),null);initIdentity($('personForm'),null);initChoirSubgroupToggle($('personForm'));if(opts.onCancel){const c=$('personForm').querySelector('.form-actions .secondary');if(c)c.onclick=opts.onCancel}$('personForm').onsubmit=async e=>{e.preventDefault();try{
   const f=cleanPersonPayload(e.target),additionalIds=additionalDepartmentIds(e.target,cleanPersonPayload(e.target).department_id),subgroupIds=selectedSubgroupIds(e.target);
+  checkIdentity(e.target);
 
   const actorId=currentAuth?.user?.id;
   if(!/^[0-9a-f-]{36}$/i.test(actorId||'')) throw new Error('Your sign-in session is invalid. Please sign out and sign in again.');
@@ -465,22 +533,23 @@ const {data:createdPerson,error } = await supabaseClient
 if (error) throw error;
   await saveDepartmentAssignments(createdPerson.id,f.department_id,additionalIds);
   await saveSubgroupAssignments(createdPerson.id,subgroupIds);
+  const warning=await saveIdentity(e.target,createdPerson.id);
 
   await loadCloudData();
-if(opts.onSaved){closeModal();renderAll();renderAttendance();toast('Person registered and ticked for this attendance.');await opts.onSaved(createdPerson.id);return}
+if(opts.onSaved){closeModal();renderAll();renderAttendance();toast(warning||'Person registered and ticked for this attendance.');await opts.onSaved(createdPerson.id);return}
 closeModal();
 renderAll();
 showView('members');
-toast('Person added to the secure database.');
+toast(warning||'Person added to the secure database.');
 } catch(err) {
     toast(err.message);
 }}}
-async function editPerson(id){if(currentUser.role==='viewer'||isBibleStudyAdmin())return;const p=people.find(x=>x.id===id);if(!p||!allowed(p))return;openModal('Update Person',personForm(p));initPersonDobWidget($('personForm'),p.dob||null);initChoirSubgroupToggle($('personForm'));$('personForm').onsubmit=async e=>{e.preventDefault();try{const f=cleanPersonPayload(e.target),additionalIds=additionalDepartmentIds(e.target,f.department_id),subgroupIds=selectedSubgroupIds(e.target);f.updated_by=currentAuth.user.id;const {error}=await supabaseClient.from('people').update(f).eq('id',id);if(error)throw error;await saveDepartmentAssignments(id,f.department_id,additionalIds);await saveSubgroupAssignments(id,subgroupIds);await loadCloudData();closeModal();renderAll();showView('members');toast('Person updated securely.')}catch(err){toast(err.message)}}}
+async function editPerson(id){if(currentUser.role==='viewer'||isBibleStudyAdmin())return;const p=people.find(x=>x.id===id);if(!p||!allowed(p))return;openModal('Update Person',personForm(p));initPersonDobWidget($('personForm'),p.dob||null);initIdentity($('personForm'),id);initChoirSubgroupToggle($('personForm'));$('personForm').onsubmit=async e=>{e.preventDefault();try{const f=cleanPersonPayload(e.target),additionalIds=additionalDepartmentIds(e.target,f.department_id),subgroupIds=selectedSubgroupIds(e.target);checkIdentity(e.target);f.updated_by=currentAuth.user.id;const {error}=await supabaseClient.from('people').update(f).eq('id',id);if(error)throw error;await saveDepartmentAssignments(id,f.department_id,additionalIds);await saveSubgroupAssignments(id,subgroupIds);const warning=await saveIdentity(e.target,id);await loadCloudData();closeModal();renderAll();showView('members');toast(warning||'Person updated securely.')}catch(err){toast(err.message)}}}
 async function requestMemberDeletion(personId){if(currentUser.role==='viewer'||isBibleStudyAdmin())return;const person=people.find(p=>String(p.id)===String(personId));if(!person||!allowed(person))return;openModal(`Request deletion: ${person.first} ${person.last}`,`<form id="memberDeletionForm"><p class="muted">A Super Admin must approve this request before the member record is permanently deleted.</p><label>Justification<textarea name="justification" rows="4" required minlength="5" placeholder="Explain why this member record should be deleted."></textarea></label><div class="form-actions"><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="danger">Submit request</button></div></form>`);$('memberDeletionForm').onsubmit=async e=>{e.preventDefault();try{const justification=new FormData(e.target).get('justification').trim();const {error}=await supabaseClient.rpc('request_member_deletion',{target_person_id:personId,request_justification:justification});if(error)throw error;await loadCloudData();closeModal();renderMembers();toast('Member deletion request submitted.');}catch(err){toast(err.message)}}}
 async function deletePerson(personId){if(!hasMemberDeletionOverride())return;if(!confirm('Permanently delete this member record? This cannot be undone.'))return;try{const {error}=await supabaseClient.rpc('delete_member_without_approval',{target_person_id:personId});if(error)throw error;await loadCloudData();renderAll();showView('members');toast('Member record permanently deleted.');}catch(err){toast(err.message)}}
 async function reviewMemberDeletion(requestId,decision){if(currentUser?.role!=='super_admin')return;const rejectionReason=decision==='rejected'?prompt('Give the reason for rejecting this deletion request:'):'';if(decision==='rejected'&&!rejectionReason?.trim()){toast('A rejection reason is required.');return;}if(decision==='approved'&&!confirm('Approve this request? The member record will be permanently deleted.'))return;try{const {error}=await supabaseClient.rpc('review_member_deletion',{request_id:requestId,decision,rejection_reason:rejectionReason?.trim()||null});if(error)throw error;await loadCloudData();renderAll();showView('members');toast(decision==='approved'?'Member record permanently deleted.':'Member deletion request rejected.');}catch(err){toast(err.message)}}
-function viewPerson(id){const p=people.find(x=>x.id===id);if(!p||!allowed(p))return;const sg=smallGroups.find(g=>String(g.id)===String(p.small_group_id));const subgroupNames=(p.subgroup_ids||[]).map(sid=>departmentSubgroups.find(s=>String(s.id)===String(sid))?.name).filter(Boolean);const bsStatus=p.bibleStudyStatus||'red';const bsPct=p.small_group_id?smallGroupPercentThisMonth(p.small_group_id):null;openModal('Member Profile',`<div class="profile-card"><div class="profile-hero"><div class="profile-big-avatar">${esc(initials(p))}</div><div><span class="eyebrow">${esc(p.member_no||p.id)}</span><h2>${esc(p.first)} ${esc(p.last)}</h2><p>${esc(p.status)} • ${ageGroup(ageOf(p.dob))} • ${ageOf(p.dob)} years</p></div></div><div class="profile-grid"><div><small>Department(s)</small><b>${esc(p.dept||'—')}</b></div><div><small>Family</small><b>${esc(p.family||'—')}</b></div>${subgroupNames.length?`<div><small>Choir / Worship group</small><b>${esc(subgroupNames.join(', '))}</b></div>`:''}<div><small>Bible study small group</small><b>${bibleStatusDot(bsStatus)} ${esc(sg?.name||'Not assigned')}</b></div><div><small>Bible study attendance status</small><b>${bibleStatusDot(bsStatus)} ${esc(bibleStudyStatusText(bsStatus))}${bsPct!=null?` (${bsPct}% this month)`:''}</b></div><div><small>Bible study teacher</small><b>${esc(personBibleStudyTeacher(p)||'—')}</b></div><div><small>Phone</small><b>${esc(p.phone||'—')}</b></div><div><small>Email</small><b>${esc(p.email||'—')}</b></div><div><small>Membership</small><b>${esc(p.membership||'—')}</b></div><div><small>Baptized</small><b>${esc(p.baptized||'—')}</b></div><div><small>Guardian</small><b>${esc(p.guardian||'—')}</b></div><div><small>Emergency</small><b>${esc(p.emergency||'—')} ${esc(p.emergencyPhone||'')}</b></div><div class="wide"><small>Address</small><b>${esc(p.address||'—')}</b></div><div class="wide"><small>Notes</small><b>${esc(p.notes||'—')}</b></div></div><div class="form-actions"><button class="secondary" onclick="closeModal()">Close</button>${currentUser.role==='viewer'?'':`<button class="primary" onclick="printMemberCard('${p.id}')">Print Member Card</button>`}</div></div>`)}
-function printMemberCard(id){if(currentUser.role==='viewer')return;const p=people.find(x=>x.id===id);if(!p||!allowed(p))return;const w=window.open('','_blank','width=700,height=500');if(!w){toast('Allow pop-ups to print the member card.');return}w.document.write(`<html><head><title>${esc(p.first)} ${esc(p.last)}</title><style>body{font-family:Arial;padding:40px}.card{border:2px solid #083b5c;border-radius:18px;padding:30px;max-width:560px;margin:auto}.top{display:flex;gap:18px;align-items:center}.avatar{width:70px;height:70px;border-radius:50%;background:#eaf6fb;color:#083b5c;display:grid;place-items:center;font-weight:bold;font-size:24px}.id{color:#a7192e;font-size:12px;font-weight:bold}.name{font-size:26px;color:#083b5c;margin:5px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:25px}.grid small{display:block;color:#777}.grid b{display:block;margin-top:4px}.grid .wide{grid-column:1/-1}.foot{margin-top:25px;color:#777;font-size:11px}</style></head><body><div class="card"><div class="top"><div class="avatar">${esc(initials(p))}</div><div><div class="id">MESERETE KRISTOS CHURCH — AMANUEL LOCAL CHURCH</div><div class="name">${esc(p.first)} ${esc(p.last)}</div><div>${esc(p.member_no||p.id)} • ${ageGroup(ageOf(p.dob))}</div></div></div><div class="grid"><div><small>Department</small><b>${esc(p.dept||'—')}</b></div><div><small>Status</small><b>${esc(p.status||'—')}</b></div><div><small>Phone</small><b>${esc(p.phone||'—')}</b></div><div><small>Family</small><b>${esc(p.family||'—')}</b></div>${p.address?`<div class="wide"><small>Address</small><b>${esc(p.address)}</b></div>`:''}</div><div class="foot">Official church record • Keep this card private.</div></div><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+function viewPerson(id){const p=people.find(x=>x.id===id);if(!p||!allowed(p))return;const sg=smallGroups.find(g=>String(g.id)===String(p.small_group_id));const subgroupNames=(p.subgroup_ids||[]).map(sid=>departmentSubgroups.find(s=>String(s.id)===String(sid))?.name).filter(Boolean);const bsStatus=p.bibleStudyStatus||'red';const bsPct=p.small_group_id?smallGroupPercentThisMonth(p.small_group_id):null;openModal('Member Profile',`<div class="profile-card"><div class="profile-hero"><div class="profile-big-avatar">${esc(initials(p))}</div><div><span class="eyebrow">${esc(p.member_no||p.id)}</span><h2>${esc(p.first)} ${esc(p.last)}</h2><p>${esc(p.status)} • ${ageGroup(ageOf(p.dob))} • ${ageOf(p.dob)} years</p></div></div><div class="profile-grid"><div><small>Department(s)</small><b>${esc(p.dept||'—')}</b></div><div><small>Family</small><b>${esc(p.family||'—')}</b></div>${subgroupNames.length?`<div><small>Choir / Worship group</small><b>${esc(subgroupNames.join(', '))}</b></div>`:''}<div><small>Bible study small group</small><b>${bibleStatusDot(bsStatus)} ${esc(sg?.name||'Not assigned')}</b></div><div><small>Bible study attendance status</small><b>${bibleStatusDot(bsStatus)} ${esc(bibleStudyStatusText(bsStatus))}${bsPct!=null?` (${bsPct}% this month)`:''}</b></div><div><small>Bible study teacher</small><b>${esc(personBibleStudyTeacher(p)||'—')}</b></div><div><small>Phone</small><b>${esc(p.phone||'—')}</b></div><div><small>Email</small><b>${esc(p.email||'—')}</b></div><div><small>Membership</small><b>${esc(p.membership||'—')}</b></div><div><small>Baptized</small><b>${esc(p.baptized||'—')}</b></div><div><small>Guardian</small><b>${esc(p.guardian||'—')}</b></div><div><small>Emergency</small><b>${esc(p.emergency||'—')} ${esc(p.emergencyPhone||'')}</b></div><div class="wide"><small>Address</small><b>${esc(p.address||'—')}</b></div><div class="wide"><small>Notes</small><b>${esc(p.notes||'—')}</b></div></div><div class="form-actions"><button class="secondary" onclick="closeModal()">Close</button>${currentUser.role==='viewer'?'':`<button class="primary" onclick="printMemberCard('${p.id}')">Print Member Card</button>`}</div></div>`);showIdentity(p.id)}
+function printMemberCard(id){if(currentUser.role==='viewer')return;const p=people.find(x=>x.id===id);if(!p||!allowed(p))return;const photo=$('modalBody').querySelector('.profile-big-avatar img')?.getAttribute('src')||'';const w=window.open('','_blank','width=700,height=500');if(!w){toast('Allow pop-ups to print the member card.');return}w.document.write(`<html><head><title>${esc(p.first)} ${esc(p.last)}</title><style>body{font-family:Arial;padding:40px}.card{border:2px solid #083b5c;border-radius:18px;padding:30px;max-width:560px;margin:auto}.top{display:flex;gap:18px;align-items:center}.avatar{width:110px;height:110px;flex:none;border-radius:14px;background:#eaf6fb;color:#083b5c;display:grid;place-items:center;font-weight:bold;font-size:24px}.id{color:#a7192e;font-size:12px;font-weight:bold}.name{font-size:26px;color:#083b5c;margin:5px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:25px}.grid small{display:block;color:#777}.grid b{display:block;margin-top:4px}.grid .wide{grid-column:1/-1}.foot{margin-top:25px;color:#777;font-size:11px}</style></head><body><div class="card"><div class="top"><div class="avatar">${photo?`<img alt="" src="${photo}" style="width:100%;height:100%;border-radius:inherit;object-fit:cover">`:esc(initials(p))}</div><div><div class="id">MESERETE KRISTOS CHURCH — AMANUEL LOCAL CHURCH</div><div class="name">${esc(p.first)} ${esc(p.last)}</div><div>${esc(p.member_no||p.id)} • ${ageGroup(ageOf(p.dob))}</div></div></div><div class="grid"><div><small>Department</small><b>${esc(p.dept||'—')}</b></div><div><small>Status</small><b>${esc(p.status||'—')}</b></div><div><small>Phone</small><b>${esc(p.phone||'—')}</b></div><div><small>Family</small><b>${esc(p.family||'—')}</b></div>${p.address?`<div class="wide"><small>Address</small><b>${esc(p.address)}</b></div>`:''}</div><div class="foot">Official church record • Keep this card private.</div></div><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 function familyIdsOf(p){return [...new Set([p.family_id,...familyLinks.filter(l=>String(l.person_id)===String(p.id)).map(l=>l.family_id)].filter(Boolean).map(String))]}
 function renderFamilies(){
   let box=$('familySearch');

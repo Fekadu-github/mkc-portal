@@ -73,3 +73,11 @@
 .tithe-card.paid{border-left-color:var(--c-green)}
 .tithe-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px}
 .tithe-form label{margin:0}
+/* member photo */
+.photo-box{float:right;display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 12px 16px}
+.photo-view{width:130px;height:130px;border-radius:14px;border:2px dashed var(--ln);display:grid;place-items:center;color:var(--mu);overflow:hidden}
+.photo-view img,.profile-big-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.photo-box label{cursor:pointer;padding:8px 14px;margin:0;font-size:14px}
+#personForm .form-grid{clear:both}
+.profile-card .profile-hero{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:flex-start;gap:16px}
+.profile-card .profile-big-avatar{width:130px;height:130px;flex:none;border-radius:16px;overflow:hidden}
