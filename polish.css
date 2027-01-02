@@ -63,3 +63,6 @@
 .pick-list button:hover,.pick-list button:focus{background:var(--hov)}
 .pick-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
 .pick-chips .chip{padding:7px 12px;border:1px solid var(--ln);border-radius:99px;cursor:pointer}
+#memberPager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin:14px 0}
+#memberPager button{min-height:40px;padding:8px 18px}
+#memberPager button:disabled{opacity:.4;cursor:default}
