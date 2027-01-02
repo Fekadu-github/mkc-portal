@@ -27,7 +27,7 @@ window.mkcPrint=function(title,body,css){
 /* ---------- data ---------- */
 async function load(){
   M.error='';
-  try{const {data,error}=await supabaseClient.rpc('member_portal');if(error)throw error;M.data=data;M.loaded=true;if(!M.year&&data.giving_years?.length)M.year=String(data.giving_years[0])}
+  try{const {data,error}=await supabaseClient.rpc('member_portal');if(error)throw error;M.data=data;M.loaded=true;const t=await supabaseClient.rpc('my_tithe');M.tithe=t.error?null:t.data;if(!M.year&&data.giving_years?.length)M.year=String(data.giving_years[0])}
   catch(e){M.error=/member_portal|function|schema cache/i.test(e.message||'')?'My Portal is not set up yet. Ask the church office to run schema_v30_members_checkin.sql.':(e.message||'Could not load your information.')}
 }
 async function reload(){await load();render()}
@@ -45,6 +45,7 @@ function render(){
   if(M.error){$('mineView').innerHTML=head+`<div class="panel fin-error"><p>${esc(M.error)}</p><button class="secondary" data-mp="retry">Try again</button></div>`;return}
   const nav=`<div class="fin-tabs">${TABS.map(t=>`<button class="fin-tab${M.tab===t[0]?' active':''}" data-mp-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
   root.innerHTML=head+nav+({home:viewHome,profile:viewProfile,giving:viewGiving,events:viewEvents,card:viewCard,serving:viewWait,telegram:viewWait,group:viewWait,prayer:viewWait}[M.tab])();
+  if(M.tab==='home')bindTithe();
   if(M.tab==='card')drawCard();
   if(M.tab==='serving'||M.tab==='telegram')loadServing(M.tab);
   if(M.tab==='group')loadGroup();
@@ -100,12 +101,36 @@ async function loadPrayer(msg){
 }
 
 /* ---------- Home ---------- */
+const nice=s=>`${esc(s)} (${esc(ec(s))})`;
+function viewTithe(){
+  const t=M.tithe;if(!t||t.stage==='not_linked')return '';
+  const n=Number(t.days),text={
+    not_set:'Choose the date you plan to pay your tithe each month, and we will remind you here.',
+    waiting:`Your next tithe date is <b>${t.next_due?nice(t.next_due):''}</b>.`,
+    soon:`Your tithe is due in <b>${n} day${n===1?'':'s'}</b>, on ${t.due?nice(t.due):''}.`,
+    today:n===0?'Your tithe is due <b>today</b>.':`Your tithe was due on ${t.due?nice(t.due):''}.`,
+    late:`Your tithe date (${t.due?nice(t.due):''}) has passed. Please pay when you are able.`,
+    paid:`Thank you, your tithe for this month is recorded. Next date: <b>${t.next_due?nice(t.next_due):''}</b>.`}[t.stage];
+  const due=['soon','today','late'].includes(t.stage);
+  return `<div class="panel iv-panel tithe-card ${esc(t.stage)}"><h3>${due?'🔔 ':''}Tithe reminder</h3><p>${text}</p>
+    ${due?'<button type="button" class="primary" data-mp-tab="give">Pay tithe</button>':''}
+    <form id="titheForm"><label>${t.stage==='not_set'?'My payment date':'Change my payment date'}<input type="date" name="date" required min="${ymd(new Date())}" max="${ymd(new Date(Date.now()+62*864e5))}"></label><button class="secondary" type="submit">Save date</button>${t.stage==='not_set'?'':'<button type="button" class="text-btn" id="titheOff">Stop reminders</button>'}</form></div>`;
+}
+async function saveTithe(date){
+  const {error}=await supabaseClient.rpc('set_my_tithe_date',{p_date:date});
+  if(error){toast(error.message);return}
+  toast(date?'Your tithe date is saved.':'Tithe reminders stopped.');await reload();
+}
+function bindTithe(){
+  const f=$('titheForm');if(f)f.onsubmit=e=>{e.preventDefault();saveTithe(new FormData(f).get('date'))};
+  const off=$('titheOff');if(off)off.onclick=()=>saveTithe(null);
+}
 function viewHome(){
   const d=M.data;const next=d.duties[0];
   const card=(l,v,s)=>`<div class="stat-card"><small>${l}</small><b>${v}</b><span>${s||''}</span></div>`;
   const evs=d.events.slice(0,3).map(e=>`<div class="fin-line"><span>${esc(e.event_date)}<br><small>${esc(ec(e.event_date))}</small></span><span style="flex:1"><b>${esc(e.title)}</b><br><small>${esc(e.location||'')}</small></span></div>`).join('')||'<p class="muted">No upcoming events yet.</p>';
   const ann=d.announcements.map(a=>`<article class="cm-card${a.pinned?' pinned':''}"><header><h3>${a.pinned?'📌 ':''}${esc(a.title)}</h3><small>${esc(String(a.created_at).slice(0,10))}</small></header><p class="cm-body">${esc(a.body)}</p></article>`).join('')||'<p class="muted">No announcements right now.</p>';
-  return `<div class="fin-cards">${card('Next time you serve',next?esc(next.role_name):'—',next?esc(next.duty_date)+' • '+esc(ec(next.duty_date)):'Nothing scheduled')}${card('Upcoming events',d.events.length,'open to everyone')}${card('My groups',d.groups.length+d.departments.length,[...d.departments,...d.groups.map(g=>g.name)].map(esc).join(', ')||'Not assigned yet')}</div>
+  return `${viewTithe()}<div class="fin-cards">${card('Next time you serve',next?esc(next.role_name):'—',next?esc(next.duty_date)+' • '+esc(ec(next.duty_date)):'Nothing scheduled')}${card('Upcoming events',d.events.length,'open to everyone')}${card('My groups',d.groups.length+d.departments.length,[...d.departments,...d.groups.map(g=>g.name)].map(esc).join(', ')||'Not assigned yet')}</div>
   <div class="fin-grid2"><div class="panel iv-panel"><h3>Announcements</h3>${ann}</div><div class="panel iv-panel"><h3>Coming up</h3>${evs}<button class="secondary" data-mp-tab="events" style="margin-top:10px">All events</button></div></div>`;
 }
 
