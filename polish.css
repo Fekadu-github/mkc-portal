@@ -71,5 +71,5 @@
 .tithe-card.soon,.tithe-card.today{border-left-color:var(--c-amber)}
 .tithe-card.late{border-left-color:var(--c-rose)}
 .tithe-card.paid{border-left-color:var(--c-green)}
-#titheForm{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px}
-#titheForm label{margin:0}
+.tithe-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px}
+.tithe-form label{margin:0}
